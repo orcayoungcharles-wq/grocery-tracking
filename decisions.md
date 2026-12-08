@@ -97,3 +97,19 @@ Every design decision locked for this project, with date, rationale, and revisio
 **Choice:** classify as "frozen" only when the receipt explicitly says so; otherwise default to pantry with a confidence flag  
 **Reason:** Nothing on paper says "frozen" — hash browns and lasagna are product-knowledge guesses. Trust the receipt over assumptions.  
 **Reversed by:** N/A  
+
+---
+
+## Decision: Meijer item identity
+**Date:** 2026-12-07  
+**Choice:** product code (8–14 digit code at start of item line), exact match  
+**Reason:** Same display name (e.g. "FROZEN PIZZA") appears with different codes and different paid prices. Code is the stable key, same role as Aldi SKU.  
+**Reversed by:** N/A  
+
+---
+
+## Decision: Meijer sale / multi-buy lines
+**Date:** 2026-12-07  
+**Choice:** paid price is the number on the item line; ignore `was X now` lines; merge `N @ unit` / `N @ M / total` child lines into the parent  
+**Reason:** Matches the Aldi child-line rule and the Kroger "do not subtract savings" rule. Subtracting was-prices or emitting multi-buy children would under/over-state spend.  
+**Reversed by:** N/A  
