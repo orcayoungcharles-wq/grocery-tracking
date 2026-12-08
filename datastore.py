@@ -309,7 +309,7 @@ def export_bundle() -> dict:
     }
 
 
-def import_bundle(bundle: dict, mode: str = "replace") -> int:
+def import_bundle(bundle: dict, mode: str = "replace", *, push_seed: bool = True) -> int:
     if not isinstance(bundle, dict) or "receipts" not in bundle:
         raise ValueError("Invalid backup: missing receipts")
     incoming = bundle.get("receipts") or []
@@ -323,10 +323,11 @@ def import_bundle(bundle: dict, mode: str = "replace") -> int:
         # Merge: skip exact duplicates (date+store+trip_id+subtotal)
         for r in incoming:
             add_receipt(r, push_seed=False)
-    try:
-        maybe_push_seed_after_change()
-    except Exception:
-        pass
+    if push_seed:
+        try:
+            maybe_push_seed_after_change()
+        except Exception:
+            pass
     return len(load_receipts())
 
 
@@ -341,7 +342,7 @@ def ensure_seed_loaded() -> bool:
             bundle = json.load(f)
         if not isinstance(bundle, dict) or not bundle.get("receipts"):
             return False
-        import_bundle(bundle, mode="replace")
+        import_bundle(bundle, mode="replace", push_seed=False)
         return True
     except Exception:
         return False
@@ -816,7 +817,18 @@ def push_seed_to_github(bundle=None):
     try:
         req = urllib.request.Request(f"{api}?ref={branch}", headers=headers)
         with urllib.request.urlopen(req, timeout=30) as r:
-            sha = _j.loads(r.read().decode()).get("sha")
+            remote = _j.loads(r.read().decode())
+            sha = remote.get("sha")
+            # Skip a redundant push: if GitHub already has exactly this
+            # bundle, a cold start / seed load must not create a commit.
+            try:
+                remote_b64 = remote.get("content") or ""
+                remote_bundle = _j.loads(base64.b64decode(remote_b64).decode())
+                if _j.dumps(remote_bundle, sort_keys=True, default=str) == _j.dumps(bundle, sort_keys=True, default=str):
+                    return {"ok": True, "skipped": True, "reason": "unchanged",
+                            "receipts": len(bundle.get("receipts") or [])}
+            except Exception:
+                pass
     except urllib.error.HTTPError as e:
         if e.code != 404:
             return {"ok": False, "error": f"HTTP {e.code}"}
