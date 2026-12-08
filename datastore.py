@@ -125,12 +125,9 @@ def set_user(name: str) -> str:
         ensure_seed_loaded()
     except Exception:
         pass
-    # One-time regroup of legacy SKU / RTS Rice keys after human-name deploy
-    try:
-        if needs_human_name_migration():
-            rebuild_human_name_keys()
-    except Exception:
-        pass
+    # NOTE: do NOT auto-run rebuild_human_name_keys here — that caused
+    # seed-push floods (one GitHub commit per receipt via add_receipt).
+    # Rebuild only from Backup button.
     return slug
 
 
@@ -227,16 +224,56 @@ def update_item_history(receipt_data):
     save_item_history(history)
 
 
-def add_receipt(receipt_data):
+def _receipt_identity(receipt_data) -> tuple:
+    """Stable identity for dedupe: date + store + trip_id/filename + subtotal."""
+    date = str(receipt_data.get("date") or "").strip()
+    store = str(receipt_data.get("store") or "").strip().lower()
+    trip = str(receipt_data.get("trip_id") or "").strip()
+    if not trip:
+        fn = str(receipt_data.get("filename") or "").strip()
+        # Strip only known extensions — Path.stem would mangle "Aldi 8.17"
+        trip = fn
+        for ext in (".txt", ".pdf", ".jpg", ".jpeg", ".png"):
+            if trip.lower().endswith(ext):
+                trip = trip[: -len(ext)]
+                break
+    try:
+        sub = round(float(receipt_data.get("subtotal") or 0), 2)
+    except (TypeError, ValueError):
+        sub = 0.0
+    return (date, store, trip, sub)
+
+
+def is_duplicate_receipt(receipt_data, existing=None) -> bool:
+    """True if an exact duplicate (date+store+trip_id+subtotal) already stored."""
+    if existing is None:
+        existing = load_receipts()
+    ident = _receipt_identity(receipt_data)
+    for r in existing:
+        if _receipt_identity(r) == ident:
+            return True
+    return False
+
+
+def add_receipt(receipt_data, *, push_seed: bool = True) -> bool:
+    """Append one receipt. Returns False if skipped as exact duplicate.
+
+    push_seed=False suppresses GitHub seed push (use for bulk loops; caller
+    should call maybe_push_seed_after_change() once at the end).
+    """
     receipts = load_receipts()
+    if is_duplicate_receipt(receipt_data, receipts):
+        return False
     receipts.append(receipt_data)
     save_receipts(receipts)
     update_spending(receipt_data)
     update_item_history(receipt_data)
-    try:
-        maybe_push_seed_after_change()
-    except Exception:
-        pass
+    if push_seed:
+        try:
+            maybe_push_seed_after_change()
+        except Exception:
+            pass
+    return True
 
 
 def delete_receipt(trip_id: str) -> bool:
@@ -255,7 +292,7 @@ def delete_receipt(trip_id: str) -> bool:
     _save_json(SPENDING_FILE, {})
     _save_json(ITEM_HISTORY_FILE, [])
     for r in kept:
-        add_receipt(r)
+        add_receipt(r, push_seed=False)
     try:
         maybe_push_seed_after_change()
     except Exception:
@@ -281,15 +318,15 @@ def import_bundle(bundle: dict, mode: str = "replace") -> int:
         _save_json(SPENDING_FILE, {})
         _save_json(ITEM_HISTORY_FILE, [])
         for r in incoming:
-            add_receipt(r)
+            add_receipt(r, push_seed=False)
     else:
-        existing = {r.get("trip_id") or r.get("filename") for r in load_receipts()}
+        # Merge: skip exact duplicates (date+store+trip_id+subtotal)
         for r in incoming:
-            key = r.get("trip_id") or r.get("filename")
-            if key in existing:
-                continue
-            add_receipt(r)
-            existing.add(key)
+            add_receipt(r, push_seed=False)
+    try:
+        maybe_push_seed_after_change()
+    except Exception:
+        pass
     return len(load_receipts())
 
 
@@ -458,7 +495,7 @@ def rebuild_human_name_keys() -> dict:
     _save_json(SPENDING_FILE, {})
     _save_json(ITEM_HISTORY_FILE, [])
     for r in rebuilt:
-        add_receipt(r)
+        add_receipt(r, push_seed=False)
     try:
         maybe_push_seed_after_change()
     except Exception:

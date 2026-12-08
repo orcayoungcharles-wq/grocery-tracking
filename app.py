@@ -294,10 +294,13 @@ def parse_uploaded_text(text: str, store: str, filename: str) -> dict:
         })
 
     from datetime import date
-    m = re.search(r"(\d{1,2})/(\d{1,2})/(\d{2})", text)
+    # Receipts print 2-digit years (e.g. 08/17/26). Always map YY -> 2000+YY
+    # (2026, not 1926). Never invent 2025 when the paper says 26.
+    m = re.search(r"(\d{1,2})/(\d{1,2})/(\d{2,4})", text)
     if m:
-        month, day, yy = int(m.group(1)), int(m.group(2)), int(m.group(3))
-        receipt_date = f"{2000 + yy}-{month:02d}-{day:02d}"
+        month, day, yraw = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        year = yraw if yraw >= 100 else 2000 + yraw
+        receipt_date = f"{year}-{month:02d}-{day:02d}"
     else:
         m = re.search(r"(\d{1,2})[._-](\d{1,2})", filename)
         if m:
@@ -1302,19 +1305,41 @@ idle sleep. Two layers protect your data:
             "store old keys (RTS Rice, Ready Rice, SKU numbers). This rebuilds "
             "item keys from each receipt line name without dropping trips."
         )
-        if datastore.needs_human_name_migration():
-            st.warning("Legacy item keys detected — regroup recommended.")
-        if st.button(
-            "Rebuild human-name keys",
-            help="Re-run normalize_item on every stored receipt item.",
-            key="rebuild_human_keys_btn",
-        ):
-            stats = datastore.rebuild_human_name_keys()
-            st.success(
-                f"Rebuilt {stats.get('items', 0)} items across "
-                f"{stats.get('receipts', 0)} receipts."
+        # Cloud can serve a new app.py while the worker still holds a stale
+        # datastore module — reload + getattr so Backup never hard-crashes.
+        import importlib
+        try:
+            datastore = importlib.reload(datastore)
+        except Exception:
+            pass
+        _needs_fn = getattr(datastore, "needs_human_name_migration", None)
+        _rebuild_fn = getattr(datastore, "rebuild_human_name_keys", None)
+        if _needs_fn is None or _rebuild_fn is None:
+            st.error(
+                "This Cloud worker is running an old datastore.py (missing "
+                "human-name migration helpers). Open **Manage app → Reboot** "
+                "on Streamlit Cloud, then reload this page."
             )
-            st.rerun()
+        else:
+            try:
+                if _needs_fn():
+                    st.warning("Legacy item keys detected — regroup recommended.")
+            except Exception as exc:
+                st.warning(f"Could not check for legacy keys: {exc}")
+            if st.button(
+                "Rebuild human-name keys",
+                help="Re-run normalize_item on every stored receipt item.",
+                key="rebuild_human_keys_btn",
+            ):
+                try:
+                    stats = _rebuild_fn()
+                    st.success(
+                        f"Rebuilt {stats.get('items', 0)} items across "
+                        f"{stats.get('receipts', 0)} receipts."
+                    )
+                    st.rerun()
+                except Exception as exc:
+                    st.error(f"Rebuild failed: {exc}")
 
         # Also refresh the on-disk seed so a local run / next deploy can use it
         if st.button("Update seed file on disk", help="Writes seed_backup.json next to the app code (for git commit)."):
