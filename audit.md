@@ -1,6 +1,6 @@
-# Receipt Format Audit — Aldi + Kroger
+# Receipt Format Audit — Aldi + Kroger + Meijer
 
-Source: 5 real receipts (2 Aldi, 3 Kroger). No code written. This is the ground truth for parser design.
+Source: 5 real receipts (2 Aldi, 3 Kroger) plus 1 Meijer (store #224, 2026-12-06). No code written in the original audit; Meijer section added from the Dec 6 sample.
 
 ---
 
@@ -172,3 +172,44 @@ Keyword rules cover this sample, with an abbreviation list. No neural classifier
 6. **Weighable produce and BOGO are unseen.** Any parser locked to this sample will break the first time someone buys apples or a 2-for.
 7. **Tax is not spend-on-food.** $0.22/$0.46 sit in the footer; rounding −$0.02 is cash-only. Decide now whether monthly "spending" is merchandise subtotal or amount tendered.
 8. **Two Aldi tax jurisdictions already** (6.75% vs 7.80%). Don't hardcode one rate.
+
+---
+
+## MEIJER
+
+Source: 1 real receipt (store #224, 2026-12-06). Total $33.54, tax $0.00, $3.08 saved.
+
+### Layout
+
+Item line: `[optional *] <product code 8–14 digits> <name> <paid price> [F]`
+
+Examples:
+- `71373379830 TACO MIX 1.30 F`
+- `*  71928389012 FROZEN PIZZA 6.49 F`
+
+Child / multi-buy under parent (never a separate item):
+- `2 @ .65`
+- `2 @ 2 / 8.00`
+
+Informational sale lines (ignore):
+- `was 3.29 now`
+- optional leading product code on the was-line
+
+Stop at `TOTAL`. Ignore `MEIJER SAVINGS`, `SAVINGS TOTAL`, and the payment block.
+
+### Identity
+
+Product code is the item key (same role as Aldi 6-digit SKU). Display names alone are not unique: three different "FROZEN PIZZA" codes at $6.49 / $4.99 / $8.00 on the same trip.
+
+### Quantity vs price
+
+Price on the item line is the **line total** paid. Quantity defaults to 1; child `N @ …` lines set qty and unit_price. Sample has 8 item lines, 10 units after merge.
+
+### Reconciliation
+
+Sum of line totals == printed TOTAL ($33.54 on the sample). Tax was $0.00.
+
+### Non-food / edge cases not yet observed
+
+- Non-food tax flag (N) not present on sample — default is_food=True when flag is F or absent.
+- Produce-by-weight and complex BOGO not present; parser will need extension when they appear.
