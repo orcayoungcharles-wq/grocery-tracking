@@ -125,6 +125,12 @@ def set_user(name: str) -> str:
         ensure_seed_loaded()
     except Exception:
         pass
+    # One-time regroup of legacy SKU / RTS Rice keys after human-name deploy
+    try:
+        if needs_human_name_migration():
+            rebuild_human_name_keys()
+    except Exception:
+        pass
     return slug
 
 
@@ -385,6 +391,81 @@ def get_item_frequencies():
     return results
 
 
+
+def needs_human_name_migration() -> bool:
+    """True if item_history still has pre-human-name keys (SKU codes, RTS Rice, etc.)."""
+    for e in load_item_history():
+        key = str(e.get("item_key") or "").strip()
+        name = str(e.get("name") or "").strip().upper()
+        if not key:
+            continue
+        # Old Aldi/Meijer identity was pure digits
+        if key.isdigit():
+            return True
+        # Pre-alias microwave-rice keys / labels
+        if key in ("RTS RICE", "READY RICE", "READY TO SERVE RICE"):
+            return True
+        if name in ("RTS RICE", "READY RICE", "READY TO SERVE RICE") and key != "MICROWAVE RICE":
+            return True
+    return False
+
+
+def rebuild_human_name_keys() -> dict:
+    """Re-normalize every stored receipt item through aggregate.human_name_key.
+
+    Rebuilds receipts + item_history + monthly_spending from the same receipt
+    list so no trips are lost. Spend totals use the same _receipt_spend path
+    as normal add_receipt (unchanged receipt total/subtotal fields).
+    """
+    import aggregate
+
+    receipts = load_receipts()
+    if not receipts:
+        return {"receipts": 0, "items": 0}
+
+    rebuilt = []
+    item_count = 0
+    for r in receipts:
+        store = r.get("store") or ""
+        new_items = []
+        for item in r.get("items") or []:
+            raw = {
+                "name": item.get("name"),
+                "sku": item.get("sku"),
+                "qty": item.get("qty", 1),
+                "line_total": item.get("line_total"),
+                "is_food": item.get("is_food", True),
+                "unit_price": item.get("unit_price"),
+                "tax_code": item.get("tax_code"),
+            }
+            n = aggregate.normalize_item(raw, store)
+            new_items.append({
+                "item_key": n["item_key"],
+                "name": n["display_name"],
+                "sku": n.get("sku", item.get("sku")),
+                "qty": n["qty"],
+                "unit_price": n.get("unit_price", item.get("unit_price")),
+                "line_total": n["line_total"],
+                "tax_code": n.get("tax_code", item.get("tax_code")),
+                "is_food": n["is_food"],
+            })
+            item_count += 1
+        nr = dict(r)
+        nr["items"] = new_items
+        rebuilt.append(nr)
+
+    save_receipts([])
+    _save_json(SPENDING_FILE, {})
+    _save_json(ITEM_HISTORY_FILE, [])
+    for r in rebuilt:
+        add_receipt(r)
+    try:
+        maybe_push_seed_after_change()
+    except Exception:
+        pass
+    return {"receipts": len(rebuilt), "items": item_count}
+
+
 def get_shopping_list(threshold=50.0):
     return [i for i in get_item_frequencies() if i["frequency_pct"] >= threshold]
 
@@ -484,7 +565,12 @@ def get_monthly_trip_and_basket():
     for mk in sorted(by_month.keys()):
         v = by_month[mk]
         trips = v["trips"]
+        try:
+            label = datetime.strptime(mk + "-01", "%Y-%m-%d").strftime("%b %Y")
+        except ValueError:
+            label = mk
         out[mk] = {
+            "label": label,
             "trips": trips,
             "total": v["total"],
             "avg_basket": round(v["total"] / trips, 2) if trips else 0.0,

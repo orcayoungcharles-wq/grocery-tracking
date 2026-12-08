@@ -700,7 +700,7 @@ if page == "Dashboard":
                 if (v.get("trips") or 0) > 0 or (v.get("total") or 0) > 0
             }
         if series:
-            labels = [v["label"] for v in series.values()]
+            labels = [v.get("label") or k for k, v in series.items()]
             trips = [v["trips"] for v in series.values()]
             baskets = [v["avg_basket"] for v in series.values()]
 
@@ -744,7 +744,7 @@ if page == "Dashboard":
     else:
         series = datastore.get_monthly_trip_and_basket()
         if series:
-            labels = [v["label"] for v in series.values()]
+            labels = [v.get("label") or k for k, v in series.items()]
             trips = [v["trips"] for v in series.values()]
             baskets = [v["avg_basket"] for v in series.values()]
 
@@ -1295,6 +1295,26 @@ idle sleep. Two layers protect your data:
             type="primary",
         )
         st.caption("Includes receipts, monthly totals, and item history.")
+
+        st.markdown("##### Regroup item names")
+        st.caption(
+            "After the human-name identity update, existing Cloud data may still "
+            "store old keys (RTS Rice, Ready Rice, SKU numbers). This rebuilds "
+            "item keys from each receipt line name without dropping trips."
+        )
+        if datastore.needs_human_name_migration():
+            st.warning("Legacy item keys detected — regroup recommended.")
+        if st.button(
+            "Rebuild human-name keys",
+            help="Re-run normalize_item on every stored receipt item.",
+            key="rebuild_human_keys_btn",
+        ):
+            stats = datastore.rebuild_human_name_keys()
+            st.success(
+                f"Rebuilt {stats.get('items', 0)} items across "
+                f"{stats.get('receipts', 0)} receipts."
+            )
+            st.rerun()
 
         # Also refresh the on-disk seed so a local run / next deploy can use it
         if st.button("Update seed file on disk", help="Writes seed_backup.json next to the app code (for git commit)."):
