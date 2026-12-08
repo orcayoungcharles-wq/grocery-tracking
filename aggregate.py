@@ -6,8 +6,9 @@ Pure functions only — no I/O, no UI.
 Locked rules:
 - Spending = merchandise subtotal of food items only (is_food == True).
 - Tax, rounding, non-food excluded.
-- Aldi / Meijer identity = product code (SKU).
-- Kroger identity = normalized name string.
+- Identity = human_name_key(name) for ALL stores (what a person would call it).
+  Store is a statistics dimension, not part of the item key.
+  SKU / product code is passthrough background only, never the grouping key.
 - Frozen/pantry classification stores a confidence flag; never silently guess.
 """
 
@@ -18,9 +19,9 @@ from collections import defaultdict
 from typing import Any, Dict, List, Optional, Union
 
 # ---------------------------------------------------------------------------
-# Kroger name alias table
+# Token alias table (shared by human_name_key for all stores)
 # Expand common abbreviations so identical products share a key.
-# Order matters only for multi-token replacements applied left-to-right.
+# Phrase-level aliases in human_name_key() run FIRST (e.g. RTS RICE).
 # ---------------------------------------------------------------------------
 
 # Whole-token replacements (applied after uppercasing + whitespace collapse)
@@ -80,32 +81,77 @@ def _collapse_ws(s: str) -> str:
     return re.sub(r"\s+", " ", s.strip())
 
 
-def _normalize_kroger_name(raw_name: str) -> tuple[str, str]:
-    """
-    Return (item_key, display_name).
+def _title_key(key: str) -> str:
+    """Title-case an uppercase item_key, preserving apostrophes (Campbell's)."""
+    parts: List[str] = []
+    for w in key.split():
+        if "'" in w:
+            head, tail = w.split("'", 1)
+            parts.append(head.capitalize() + "'" + tail.lower())
+        elif "-" in w and not w.startswith("-"):
+            parts.append("-".join(p.capitalize() for p in w.split("-")))
+        else:
+            parts.append(w.capitalize())
+    return " ".join(parts)
 
-    item_key  = uppercase, whitespace-collapsed, aliases expanded.
-    display_name = original cleaned name (title-ish for humans).
+
+def human_name_key(name: str) -> tuple[str, str]:
     """
-    cleaned = _collapse_ws(raw_name)
+    Shared human-name identity for Aldi, Kroger, and Meijer.
+
+    Returns (item_key, display_name) where item_key is the grouping key
+    (uppercase normalized name) and display_name is its Title Case form.
+
+    Steps:
+      1. uppercase, collapse whitespace, strip trailing punctuation
+      2. phrase aliases first (RTS RICE, HOT DOGS with size prefix, …)
+      3. expand remaining tokens via ALIAS_MAP; drop PC/empty
+    """
+    cleaned = _collapse_ws(str(name or ""))
     upper = cleaned.upper()
+    # strip trailing punctuation from whole string edges
+    upper = upper.strip(".,;|")
 
+    # --- Phrase aliases (exact normalized-name matches only) ---
+    # Hot dog buns must stay separate — check before HOTDOGS rule.
+    is_hot_dog_buns = bool(re.search(r"\bHOT\s*DOGS?\s+BUNS\b", upper))
+
+    # "12 OZ HOT DOGS" / "HOT DOG" / "HOT DOGS" -> HOTDOGS (not buns)
+    if not is_hot_dog_buns:
+        # Strip a leading size prefix like "12 OZ " or "16OZ."
+        hotdog_body = re.sub(
+            r"^\d+\s*OZ\.?\s+",
+            "",
+            upper,
+        )
+        if re.fullmatch(r"HOT\s*DOGS?", hotdog_body):
+            return "HOTDOGS", "Hotdogs"
+
+    # Microwave-rice pouch aliases (exact phrase only; not fried/cooked rice dishes)
+    # RTS RICE / READY TO SERVE RICE / READY RICE -> MICROWAVE RICE
+    if (
+        re.search(r"\bRTS\s+RICE\b", upper)
+        or re.search(r"\bREADY\s+TO\s+SERVE\s+RICE\b", upper)
+        or re.search(r"\bREADY\s+RICE\b", upper)
+    ):
+        return "MICROWAVE RICE", "Microwave Rice"
+
+    # --- Token expansion ---
     tokens = upper.split()
     expanded: List[str] = []
     for tok in tokens:
-        # strip trailing punctuation that sometimes survives OCR
         tok = tok.rstrip(".,;|")
         if not tok:
             continue
+        # Do not expand RTS -> READY TO SERVE when it is part of rice phrase
+        # (already handled above). Other RTS uses still expand.
         replacement = ALIAS_MAP.get(tok, tok)
         if replacement in DROP_TOKENS or replacement == "":
             continue
-        # replacement may itself contain spaces (e.g. WHOLE WHEAT)
         expanded.extend(replacement.split())
 
-    key = " ".join(expanded)
-    # display_name keeps original casing/spacing but collapses whitespace
-    display = cleaned
+    key = _collapse_ws(" ".join(expanded))
+    display = _title_key(key) if key else cleaned
     return key, display
 
 
@@ -130,22 +176,23 @@ def _item_to_dict(item: Any) -> Dict[str, Any]:
 
 def normalize_item(item: Any, store: str) -> Dict[str, Any]:
     """
-    Bridge Aldi / Kroger item shapes into a common dict.
+    Bridge Aldi / Kroger / Meijer item shapes into a common dict.
 
-    Aldi key  = SKU string
-    Kroger key = uppercase name with whitespace collapsed + aliases expanded
+    Identity for ALL stores = human_name_key(name).
+    SKU / product code is optional passthrough only (never the grouping key).
+    Store is a statistics dimension, not part of item_key.
 
     Returns:
       {
-        item_key: str,
-        display_name: str,
-        store: str,          # "ALDI" | "KROGER" | "MEIJER"
+        item_key: str,           # human name key, e.g. "FROZEN PIZZA"
+        display_name: str,       # Title Case, e.g. "Frozen Pizza"
+        store: str,              # "ALDI" | "KROGER" | "MEIJER"
         qty: int | float,
         line_total: float,
         is_food: bool,
-        # optional passthrough for flagging
-        category_confidence: str | None,   # "high" | "low" | None
+        category_confidence: str | None,
         unsure: bool,
+        sku: optional passthrough,
       }
     """
     store = store.upper().strip()
@@ -154,24 +201,17 @@ def normalize_item(item: Any, store: str) -> Dict[str, Any]:
     qty = d.get("qty", 1) or 1
     line_total = float(d.get("line_total", 0.0))
     is_food = bool(d.get("is_food", True))
+    name = str(d.get("name") or "").strip()
 
     if store == "ALDI":
-        sku = str(d.get("sku") or "").strip()
-        name = str(d.get("name") or "").strip()
-        item_key = sku
-        display_name = name
+        item_key, display_name = human_name_key(name)
         # Aldi tax code already sets is_food; keep parser value.
     elif store == "MEIJER":
-        # Meijer identity = product code (same role as Aldi SKU).
-        sku = str(d.get("sku") or "").strip()
-        name = str(d.get("name") or "").strip()
-        item_key = sku
-        display_name = name
-        if NON_FOOD_KEYWORDS.search(name):
+        item_key, display_name = human_name_key(name)
+        if NON_FOOD_KEYWORDS.search(name) or NON_FOOD_KEYWORDS.search(item_key):
             is_food = False
     elif store == "KROGER":
-        name = str(d.get("name") or "").strip()
-        item_key, display_name = _normalize_kroger_name(name)
+        item_key, display_name = human_name_key(name)
         # Keyword food filter: override when name is clearly non-food
         # (parser defaults is_food=True when the trailing tax code is absent).
         if NON_FOOD_KEYWORDS.search(name) or NON_FOOD_KEYWORDS.search(item_key):

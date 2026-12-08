@@ -11,7 +11,7 @@ Working end-to-end on sample receipts (Aldi + Kroger + Meijer). Dashboard suppor
 | Format audit + locked decisions | `audit.md`, `decisions.md` |
 | Aldi parser (SKU, child qty lines, tax codes) | `aldi-parser.py` |
 | Kroger parser (savings denylist, abbreviations, non-food keywords) | `kroger-parser.py` |
-| Meijer parser (product code identity, multi-buy child lines, sale was/now) | `meijer-parser.py` |
+| Meijer parser (multi-buy child lines, sale was/now; identity via human name) | `meijer-parser.py` |
 | Pure aggregation (normalize / merge / monthly summary) | `aggregate.py` |
 | JSON datastore + item frequency / shopping list | `datastore.py` |
 | Streamlit UI | `app.py` |
@@ -33,8 +33,7 @@ Upload page accepts `.txt` receipt text (or paste). Photos/PDFs use Gemini OCR w
 ## Locked rules (see `decisions.md`)
 
 - **Spend metric:** food merchandise subtotal only (no tax, rounding, bags, shampoo).
-- **Aldi / Meijer identity:** product code / SKU (exact).
-- **Kroger identity:** alias-expanded name string (`HASHBRN` → `HASHBROWN`, etc.).
+- **Identity (all stores):** `human_name_key(name)` — what a person would call it (e.g. Frozen Pizza, Microwave Rice, Hotdogs). Store is a stats dimension only; SKU/code is background passthrough.
 - **Do not subtract** Kroger `SC KROGER SAVINGS` or Meijer `was X now` — the printed line price is what you paid.
 - **Aldi / Meijer child lines** (`N x unit_price` / `N @ unit`) merge into the parent; never emit as items.
 - Every parse exposes `reconciles` (line sum vs printed subtotal/total).

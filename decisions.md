@@ -16,7 +16,7 @@ Every design decision locked for this project, with date, rationale, and revisio
 **Date:** 2026-10-01  
 **Choice:** 6-digit SKU (exact match)  
 **Reason:** SKU is stable across receipts. Display names can be identical for different SKUs (e.g., two Campbell's Soup with different SKUs).  
-**Reversed by:** N/A  
+**Reversed by:** Human-name identity (2026-12-07)  
 
 ---
 
@@ -103,7 +103,7 @@ Every design decision locked for this project, with date, rationale, and revisio
 **Date:** 2026-12-07  
 **Choice:** product code (8–14 digit code at start of item line), exact match  
 **Reason:** Same display name (e.g. "FROZEN PIZZA") appears with different codes and different paid prices. Code is the stable key, same role as Aldi SKU.  
-**Reversed by:** N/A  
+**Reversed by:** Human-name identity (2026-12-07)  
 
 ---
 
@@ -111,4 +111,13 @@ Every design decision locked for this project, with date, rationale, and revisio
 **Date:** 2026-12-07  
 **Choice:** paid price is the number on the item line; ignore `was X now` lines; merge `N @ unit` / `N @ M / total` child lines into the parent  
 **Reason:** Matches the Aldi child-line rule and the Kroger "do not subtract savings" rule. Subtracting was-prices or emitting multi-buy children would under/over-state spend.  
+**Reversed by:** N/A
+
+---
+
+## Decision: Human-name identity
+**Date:** 2026-12-07  
+**Choice:** `human_name_key(name)` for ALL stores (Aldi, Kroger, Meijer). item_key is the normalized human name (e.g. "FROZEN PIZZA", "MICROWAVE RICE", "HOTDOGS"). Store is a statistics dimension only, not part of identity. SKU/product code is optional passthrough, never the grouping key.  
+**Reason:** Charlie wants stats and shopping list grouped by what a person would call the item across stores. Code/SKU identity kept differently-priced same-name lines separate, but that level of detail is not needed for this project. Phrase aliases handle known cases (RTS RICE / READY TO SERVE RICE / READY RICE → MICROWAVE RICE; size-prefixed HOT DOGS → HOTDOGS; HOT DOG BUNS stays separate). No fuzzy matching, no LLM classification.  
 **Reversed by:** N/A  
+

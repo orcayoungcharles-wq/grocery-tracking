@@ -207,6 +207,67 @@ def run_pipeline():
             f"{f['name']} appears on 1 trip but trip_count={f['trip_count']}"
         print(f"  PASS  {f['name']}: trip_count=1 (duplicate lines collapsed)")
 
+    # --- Human-name grouping (approved 2026-12-07) ---
+    by_key = {f['item_key']: f for f in frequencies}
+    by_name = {}
+    for f in frequencies:
+        by_name.setdefault(f['name'].strip().lower(), []).append(f)
+
+    def _hist_totals(item_key):
+        rows = [e for e in item_hist if e.get('item_key') == item_key]
+        qty = sum(e.get('qty') or 0 for e in rows)
+        total = round(sum(float(e.get('price') or 0) for e in rows), 2)
+        trips = {e.get('trip_id') or e.get('date') for e in rows}
+        return qty, total, len(trips)
+
+    # Frozen Pizza: 3 Meijer lines → 1 row, qty 4, $19.48, 1 trip
+    assert 'FROZEN PIZZA' in by_key, "Frozen Pizza missing from frequencies"
+    fp = by_key['FROZEN PIZZA']
+    assert fp['trip_count'] == 1, f"Frozen Pizza trip_count={fp['trip_count']}"
+    qty, total, ntrips = _hist_totals('FROZEN PIZZA')
+    assert qty == 4, f"Frozen Pizza qty expected 4, got {qty}"
+    assert abs(total - 19.48) < 0.01, f"Frozen Pizza total expected $19.48, got ${total}"
+    print(f"  PASS  Frozen Pizza: 1 row, trip_count=1, qty=4, ${total:.2f}")
+
+    # Ice Cream: 2 lines → 1 row, qty 2, $5.98
+    assert 'ICE CREAM' in by_key, "Ice Cream missing from frequencies"
+    qty, total, ntrips = _hist_totals('ICE CREAM')
+    assert by_key['ICE CREAM']['trip_count'] == 1
+    assert qty == 2 and abs(total - 5.98) < 0.01
+    print(f"  PASS  Ice Cream: 1 row, trip_count=1, qty=2, ${total:.2f}")
+
+    # Campbell's Soup: 2 SKUs → 1 row
+    soup_rows = [f for f in frequencies if "CAMPBELL" in f['name'].upper() and "SOUP" in f['name'].upper()]
+    assert len(soup_rows) == 1, f"Campbell's Soup expected 1 row, got {len(soup_rows)}: {soup_rows}"
+    print(f"  PASS  Campbell's Soup: exactly 1 frequency row")
+
+    # Microwave Rice: RTS Rice + Ready Rice on Aldi 9.1 → 1 row, qty 8, $8.72
+    assert 'MICROWAVE RICE' in by_key, "Microwave Rice missing"
+    assert by_key['MICROWAVE RICE']['trip_count'] == 1
+    qty, total, ntrips = _hist_totals('MICROWAVE RICE')
+    assert qty == 8, f"Microwave Rice qty expected 8, got {qty}"
+    assert abs(total - 8.72) < 0.01, f"Microwave Rice total expected $8.72, got ${total}"
+    leftover = [f for f in frequencies
+                if f['item_key'] in ('RTS RICE', 'READY TO SERVE RICE', 'READY RICE')
+                or f['name'].strip().upper() in (
+                    'RTS RICE', 'READY TO SERVE RICE', 'READY RICE')]
+    assert not leftover, f"microwave-rice alias leftover: {leftover}"
+    print(f"  PASS  Microwave Rice: 1 row, trip_count=1, qty=8, ${total:.2f}; no Ready/RTS Rice row")
+
+    # Hotdogs vs Hot Dog Buns
+    assert 'HOTDOGS' in by_key, "Hotdogs missing"
+    assert by_key['HOTDOGS']['trip_count'] == 1
+    bun_keys = [f for f in frequencies if 'BUN' in f['item_key'].upper() and 'HOT' in f['item_key'].upper()]
+    assert bun_keys, "Hot Dog Buns should remain a separate row"
+    assert 'HOTDOGS' not in {f['item_key'] for f in bun_keys}
+    print(f"  PASS  Hotdogs separate from Hot Dog Buns")
+
+    # No duplicate display names in top-15 (case-insensitive)
+    top15_names = [f['name'].strip().lower() for f in frequencies[:15]]
+    assert len(top15_names) == len(set(top15_names)), \
+        f"Duplicate display names in top 15: {top15_names}"
+    print(f"  PASS  no duplicate display names in top-15 frequency dump")
+
     # --- STEP 4: Shopping list ---
     print("\n--- STEP 4: Shopping list (threshold=30%) ---")
     print(f"  (total trips = {total_trips})")

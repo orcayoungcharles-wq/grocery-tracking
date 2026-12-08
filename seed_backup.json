@@ -7,7 +7,7 @@
       "trip_id": "Aldi 8.17",
       "items": [
         {
-          "item_key": "399942",
+          "item_key": "DELI SLICED TURKEY",
           "name": "Deli Sliced Turkey",
           "sku": "399942",
           "qty": 1,
@@ -17,7 +17,7 @@
           "is_food": true
         },
         {
-          "item_key": "399942",
+          "item_key": "DELI SLICED TURKEY",
           "name": "Deli Sliced Turkey",
           "sku": "399942",
           "qty": 1,
@@ -27,7 +27,7 @@
           "is_food": true
         },
         {
-          "item_key": "383210",
+          "item_key": "BABY SWISS SLICES",
           "name": "Baby Swiss Slices",
           "sku": "383210",
           "qty": 1,
@@ -37,7 +37,7 @@
           "is_food": true
         },
         {
-          "item_key": "383210",
+          "item_key": "BABY SWISS SLICES",
           "name": "Baby Swiss Slices",
           "sku": "383210",
           "qty": 1,
@@ -47,7 +47,7 @@
           "is_food": true
         },
         {
-          "item_key": "567975",
+          "item_key": "RED THUNDER ENERGY",
           "name": "Red Thunder Energy",
           "sku": "567975",
           "qty": 1,
@@ -57,7 +57,7 @@
           "is_food": true
         },
         {
-          "item_key": "388120",
+          "item_key": "100% WHEAT BREAD",
           "name": "100% Wheat Bread",
           "sku": "388120",
           "qty": 1,
@@ -79,7 +79,7 @@
       "trip_id": "Aldi 9.1",
       "items": [
         {
-          "item_key": "593037",
+          "item_key": "ARIZONA BIG CAN",
           "name": "Arizona Big Can",
           "sku": "593037",
           "qty": 6,
@@ -89,7 +89,7 @@
           "is_food": true
         },
         {
-          "item_key": "565534",
+          "item_key": "PAPER BAGS",
           "name": "Paper Bags",
           "sku": "565534",
           "qty": 4,
@@ -99,7 +99,7 @@
           "is_food": false
         },
         {
-          "item_key": "466810",
+          "item_key": "CHICKEN NOODLE",
           "name": "Chicken Noodle",
           "sku": "466810",
           "qty": 4,
@@ -109,7 +109,7 @@
           "is_food": true
         },
         {
-          "item_key": "733530",
+          "item_key": "CAMPBELL'S SOUP",
           "name": "Campbell's Soup",
           "sku": "733530",
           "qty": 2,
@@ -119,7 +119,7 @@
           "is_food": true
         },
         {
-          "item_key": "733540",
+          "item_key": "CAMPBELL'S SOUP",
           "name": "Campbell's Soup",
           "sku": "733540",
           "qty": 2,
@@ -129,8 +129,8 @@
           "is_food": true
         },
         {
-          "item_key": "576717",
-          "name": "RTS Rice",
+          "item_key": "MICROWAVE RICE",
+          "name": "Microwave Rice",
           "sku": "576717",
           "qty": 2,
           "unit_price": 1.29,
@@ -139,8 +139,8 @@
           "is_food": true
         },
         {
-          "item_key": "576712",
-          "name": "RTS Rice",
+          "item_key": "MICROWAVE RICE",
+          "name": "Microwave Rice",
           "sku": "576712",
           "qty": 2,
           "unit_price": 1.29,
@@ -149,8 +149,8 @@
           "is_food": true
         },
         {
-          "item_key": "651744",
-          "name": "Ready Rice",
+          "item_key": "MICROWAVE RICE",
+          "name": "Microwave Rice",
           "sku": "651744",
           "qty": 4,
           "unit_price": 0.89,
@@ -159,8 +159,8 @@
           "is_food": true
         },
         {
-          "item_key": "400739",
-          "name": "12 oz Hot Dogs",
+          "item_key": "HOTDOGS",
+          "name": "Hotdogs",
           "sku": "400739",
           "qty": 2,
           "unit_price": 0.99,
@@ -169,7 +169,7 @@
           "is_food": true
         },
         {
-          "item_key": "481342",
+          "item_key": "HOT DOG BUNS",
           "name": "Hot Dog Buns",
           "sku": "481342",
           "qty": 2,
@@ -179,7 +179,7 @@
           "is_food": true
         },
         {
-          "item_key": "383324",
+          "item_key": "FLOUR TORTILLAS",
           "name": "Flour Tortillas",
           "sku": "383324",
           "qty": 1,
@@ -189,7 +189,7 @@
           "is_food": true
         },
         {
-          "item_key": "399942",
+          "item_key": "DELI SLICED TURKEY",
           "name": "Deli Sliced Turkey",
           "sku": "399942",
           "qty": 3,
@@ -199,7 +199,7 @@
           "is_food": true
         },
         {
-          "item_key": "383210",
+          "item_key": "BABY SWISS SLICES",
           "name": "Baby Swiss Slices",
           "sku": "383210",
           "qty": 1,
@@ -209,7 +209,7 @@
           "is_food": true
         },
         {
-          "item_key": "398792",
+          "item_key": "PREMIUM SAUSAGE",
           "name": "Premium Sausage",
           "sku": "398792",
           "qty": 2,
@@ -219,7 +219,7 @@
           "is_food": true
         },
         {
-          "item_key": "399338",
+          "item_key": "THICK CUT BACON",
           "name": "Thick Cut Bacon",
           "sku": "399338",
           "qty": 2,
@@ -229,7 +229,7 @@
           "is_food": true
         },
         {
-          "item_key": "270039",
+          "item_key": "HASH BROWN PATTIES",
           "name": "Hash Brown Patties",
           "sku": "270039",
           "qty": 1,
@@ -239,7 +239,7 @@
           "is_food": true
         },
         {
-          "item_key": "382931",
+          "item_key": "SOUR CREAM",
           "name": "Sour Cream",
           "sku": "382931",
           "qty": 1,
@@ -249,7 +249,7 @@
           "is_food": true
         },
         {
-          "item_key": "343665",
+          "item_key": "SKYLINE CHILI",
           "name": "Skyline Chili",
           "sku": "343665",
           "qty": 1,
@@ -259,7 +259,7 @@
           "is_food": true
         },
         {
-          "item_key": "367839",
+          "item_key": "LASAGNA 38OZ",
           "name": "Lasagna 38oz",
           "sku": "367839",
           "qty": 1,
@@ -269,8 +269,8 @@
           "is_food": true
         },
         {
-          "item_key": "716326",
-          "name": "Spicy Marg or Pine",
+          "item_key": "SPICY MARG OR PINE",
+          "name": "Spicy Marg Or Pine",
           "sku": "716326",
           "qty": 1,
           "unit_price": 1.59,
@@ -279,7 +279,7 @@
           "is_food": true
         },
         {
-          "item_key": "488858",
+          "item_key": "JUMBO BLUEBERRIES",
           "name": "Jumbo Blueberries",
           "sku": "488858",
           "qty": 1,
@@ -289,8 +289,8 @@
           "is_food": true
         },
         {
-          "item_key": "371531",
-          "name": "Pretzel Sticks/Mini",
+          "item_key": "PRETZEL STICKS/MINI",
+          "name": "Pretzel Sticks/mini",
           "sku": "371531",
           "qty": 1,
           "unit_price": 2.19,
@@ -299,7 +299,7 @@
           "is_food": true
         },
         {
-          "item_key": "416943",
+          "item_key": "WHOLE MILK",
           "name": "Whole Milk",
           "sku": "416943",
           "qty": 1,
@@ -309,7 +309,7 @@
           "is_food": true
         },
         {
-          "item_key": "382251",
+          "item_key": "YELLOW MUSTARD 20OZ",
           "name": "Yellow Mustard 20oz",
           "sku": "382251",
           "qty": 1,
@@ -319,8 +319,8 @@
           "is_food": true
         },
         {
-          "item_key": "282819",
-          "name": "36 oz. Ketchup",
+          "item_key": "36 OZ KETCHUP",
+          "name": "36 Oz Ketchup",
           "sku": "282819",
           "qty": 1,
           "unit_price": 1.95,
@@ -342,7 +342,7 @@
       "items": [
         {
           "item_key": "KRO BACON",
-          "name": "KRO BACON",
+          "name": "Kro Bacon",
           "sku": null,
           "qty": 1,
           "unit_price": 2.99,
@@ -352,7 +352,7 @@
         },
         {
           "item_key": "KRO PEPPERONI",
-          "name": "KRO PEPPERONI",
+          "name": "Kro Pepperoni",
           "sku": null,
           "qty": 1,
           "unit_price": 2.99,
@@ -362,7 +362,7 @@
         },
         {
           "item_key": "BLPK HOT DOG BUNS",
-          "name": "BLPK HOT DOG BUNS",
+          "name": "Blpk Hot Dog Buns",
           "sku": null,
           "qty": 1,
           "unit_price": 2.99,
@@ -372,7 +372,7 @@
         },
         {
           "item_key": "BLPK HOT DOG BUNS",
-          "name": "BLPK HOT DOG BUNS",
+          "name": "Blpk Hot Dog Buns",
           "sku": null,
           "qty": 1,
           "unit_price": 2.99,
@@ -382,7 +382,7 @@
         },
         {
           "item_key": "KRO 100% WHOLE WHEAT RTD BREAD",
-          "name": "KRO 100% WHOLE WHEAT RTD BREAD",
+          "name": "Kro 100% Whole Wheat Rtd Bread",
           "sku": null,
           "qty": 1,
           "unit_price": 1.99,
@@ -392,7 +392,7 @@
         },
         {
           "item_key": "BAR-S FRANKS",
-          "name": "BAR-S FRANKS",
+          "name": "Bar-S Franks",
           "sku": null,
           "qty": 1,
           "unit_price": 1.59,
@@ -402,7 +402,7 @@
         },
         {
           "item_key": "BAR-S FRANKS",
-          "name": "BAR-S FRANKS",
+          "name": "Bar-S Franks",
           "sku": null,
           "qty": 1,
           "unit_price": 1.59,
@@ -424,7 +424,7 @@
       "items": [
         {
           "item_key": "KRO BEEF BURGERS",
-          "name": "KRO BEEF BURGERS",
+          "name": "Kro Beef Burgers",
           "sku": null,
           "qty": 1,
           "unit_price": 10.0,
@@ -434,7 +434,7 @@
         },
         {
           "item_key": "KRO HASHBROWN PATTIE",
-          "name": "KRO HASHBROWN PATTIE",
+          "name": "Kro Hashbrown Pattie",
           "sku": null,
           "qty": 1,
           "unit_price": 3.79,
@@ -444,7 +444,7 @@
         },
         {
           "item_key": "KRO HASHBROWN PATTIE",
-          "name": "KRO HASHBROWN PATTIE",
+          "name": "Kro Hashbrown Pattie",
           "sku": null,
           "qty": 1,
           "unit_price": 3.79,
@@ -466,7 +466,7 @@
       "items": [
         {
           "item_key": "BAKERY CHOCOLATE CHIP COOKIE",
-          "name": "BAKERY CHOCOLATE CHIP COOKIE",
+          "name": "Bakery Chocolate Chip Cookie",
           "sku": null,
           "qty": 1,
           "unit_price": 3.0,
@@ -476,7 +476,7 @@
         },
         {
           "item_key": "PRETZEL PROTEIN SOFT PRETZEL SHARP ROLL",
-          "name": "PRETZEL PROTEIN SOFT PRETZEL SHARP ROLL",
+          "name": "Pretzel Protein Soft Pretzel Sharp Roll",
           "sku": null,
           "qty": 1,
           "unit_price": 6.0,
@@ -486,7 +486,7 @@
         },
         {
           "item_key": "PRETZEL PROTEIN SOFT PRETZEL SHARP ROLL",
-          "name": "PRETZEL PROTEIN SOFT PRETZEL SHARP ROLL",
+          "name": "Pretzel Protein Soft Pretzel Sharp Roll",
           "sku": null,
           "qty": 1,
           "unit_price": 6.0,
@@ -508,7 +508,7 @@
       "items": [
         {
           "item_key": "DR SQUARE SHAMPOO",
-          "name": "DR SQ SHAMPOO",
+          "name": "Dr Square Shampoo",
           "sku": null,
           "qty": 1,
           "unit_price": 13.99,
@@ -518,7 +518,7 @@
         },
         {
           "item_key": "KRO MEAT LASAGNA",
-          "name": "KRO MEAT LASAGNA",
+          "name": "Kro Meat Lasagna",
           "sku": null,
           "qty": 1,
           "unit_price": 8.49,
@@ -528,7 +528,7 @@
         },
         {
           "item_key": "STOUFFER CHICKEN FRIED RICE",
-          "name": "STOUFFER CHICKEN FRIED RICE",
+          "name": "Stouffer Chicken Fried Rice",
           "sku": null,
           "qty": 1,
           "unit_price": 3.29,
@@ -549,8 +549,8 @@
       "trip_id": "Meijer 12.6",
       "items": [
         {
-          "item_key": "71373379830",
-          "name": "TACO MIX",
+          "item_key": "TACO MIX",
+          "name": "Taco Mix",
           "sku": "71373379830",
           "qty": 2,
           "unit_price": 0.65,
@@ -559,8 +559,8 @@
           "is_food": true
         },
         {
-          "item_key": "41158002101",
-          "name": "DOLE SALAD",
+          "item_key": "DOLE SALAD",
+          "name": "Dole Salad",
           "sku": "41158002101",
           "qty": 1,
           "unit_price": 2.49,
@@ -569,8 +569,8 @@
           "is_food": true
         },
         {
-          "item_key": "73264100311",
-          "name": "MISSION WRAP",
+          "item_key": "MISSION WRAP",
+          "name": "Mission Wrap",
           "sku": "73264100311",
           "qty": 1,
           "unit_price": 4.29,
@@ -579,8 +579,8 @@
           "is_food": true
         },
         {
-          "item_key": "71928389012",
-          "name": "FROZEN PIZZA",
+          "item_key": "FROZEN PIZZA",
+          "name": "Frozen Pizza",
           "sku": "71928389012",
           "qty": 1,
           "unit_price": 6.49,
@@ -589,8 +589,8 @@
           "is_food": true
         },
         {
-          "item_key": "85239100123",
-          "name": "ICE CREAM",
+          "item_key": "ICE CREAM",
+          "name": "Ice Cream",
           "sku": "85239100123",
           "qty": 1,
           "unit_price": 2.99,
@@ -599,8 +599,8 @@
           "is_food": true
         },
         {
-          "item_key": "85239100456",
-          "name": "ICE CREAM",
+          "item_key": "ICE CREAM",
+          "name": "Ice Cream",
           "sku": "85239100456",
           "qty": 1,
           "unit_price": 2.99,
@@ -609,8 +609,8 @@
           "is_food": true
         },
         {
-          "item_key": "71928389045",
-          "name": "FROZEN PIZZA",
+          "item_key": "FROZEN PIZZA",
+          "name": "Frozen Pizza",
           "sku": "71928389045",
           "qty": 1,
           "unit_price": 4.99,
@@ -619,8 +619,8 @@
           "is_food": true
         },
         {
-          "item_key": "71928389100",
-          "name": "FROZEN PIZZA",
+          "item_key": "FROZEN PIZZA",
+          "name": "Frozen Pizza",
           "sku": "71928389100",
           "qty": 2,
           "unit_price": 4.0,
@@ -660,7 +660,7 @@
   },
   "item_history": [
     {
-      "item_key": "399942",
+      "item_key": "DELI SLICED TURKEY",
       "name": "Deli Sliced Turkey",
       "store": "aldi",
       "date": "2025-08-17",
@@ -670,7 +670,7 @@
       "is_food": true
     },
     {
-      "item_key": "399942",
+      "item_key": "DELI SLICED TURKEY",
       "name": "Deli Sliced Turkey",
       "store": "aldi",
       "date": "2025-08-17",
@@ -680,7 +680,7 @@
       "is_food": true
     },
     {
-      "item_key": "383210",
+      "item_key": "BABY SWISS SLICES",
       "name": "Baby Swiss Slices",
       "store": "aldi",
       "date": "2025-08-17",
@@ -690,7 +690,7 @@
       "is_food": true
     },
     {
-      "item_key": "383210",
+      "item_key": "BABY SWISS SLICES",
       "name": "Baby Swiss Slices",
       "store": "aldi",
       "date": "2025-08-17",
@@ -700,7 +700,7 @@
       "is_food": true
     },
     {
-      "item_key": "567975",
+      "item_key": "RED THUNDER ENERGY",
       "name": "Red Thunder Energy",
       "store": "aldi",
       "date": "2025-08-17",
@@ -710,7 +710,7 @@
       "is_food": true
     },
     {
-      "item_key": "388120",
+      "item_key": "100% WHEAT BREAD",
       "name": "100% Wheat Bread",
       "store": "aldi",
       "date": "2025-08-17",
@@ -720,7 +720,7 @@
       "is_food": true
     },
     {
-      "item_key": "593037",
+      "item_key": "ARIZONA BIG CAN",
       "name": "Arizona Big Can",
       "store": "aldi",
       "date": "2025-09-01",
@@ -730,7 +730,7 @@
       "is_food": true
     },
     {
-      "item_key": "565534",
+      "item_key": "PAPER BAGS",
       "name": "Paper Bags",
       "store": "aldi",
       "date": "2025-09-01",
@@ -740,7 +740,7 @@
       "is_food": false
     },
     {
-      "item_key": "466810",
+      "item_key": "CHICKEN NOODLE",
       "name": "Chicken Noodle",
       "store": "aldi",
       "date": "2025-09-01",
@@ -750,7 +750,7 @@
       "is_food": true
     },
     {
-      "item_key": "733530",
+      "item_key": "CAMPBELL'S SOUP",
       "name": "Campbell's Soup",
       "store": "aldi",
       "date": "2025-09-01",
@@ -760,7 +760,7 @@
       "is_food": true
     },
     {
-      "item_key": "733540",
+      "item_key": "CAMPBELL'S SOUP",
       "name": "Campbell's Soup",
       "store": "aldi",
       "date": "2025-09-01",
@@ -770,8 +770,8 @@
       "is_food": true
     },
     {
-      "item_key": "576717",
-      "name": "RTS Rice",
+      "item_key": "MICROWAVE RICE",
+      "name": "Microwave Rice",
       "store": "aldi",
       "date": "2025-09-01",
       "trip_id": "Aldi 9.1",
@@ -780,8 +780,8 @@
       "is_food": true
     },
     {
-      "item_key": "576712",
-      "name": "RTS Rice",
+      "item_key": "MICROWAVE RICE",
+      "name": "Microwave Rice",
       "store": "aldi",
       "date": "2025-09-01",
       "trip_id": "Aldi 9.1",
@@ -790,8 +790,8 @@
       "is_food": true
     },
     {
-      "item_key": "651744",
-      "name": "Ready Rice",
+      "item_key": "MICROWAVE RICE",
+      "name": "Microwave Rice",
       "store": "aldi",
       "date": "2025-09-01",
       "trip_id": "Aldi 9.1",
@@ -800,8 +800,8 @@
       "is_food": true
     },
     {
-      "item_key": "400739",
-      "name": "12 oz Hot Dogs",
+      "item_key": "HOTDOGS",
+      "name": "Hotdogs",
       "store": "aldi",
       "date": "2025-09-01",
       "trip_id": "Aldi 9.1",
@@ -810,7 +810,7 @@
       "is_food": true
     },
     {
-      "item_key": "481342",
+      "item_key": "HOT DOG BUNS",
       "name": "Hot Dog Buns",
       "store": "aldi",
       "date": "2025-09-01",
@@ -820,7 +820,7 @@
       "is_food": true
     },
     {
-      "item_key": "383324",
+      "item_key": "FLOUR TORTILLAS",
       "name": "Flour Tortillas",
       "store": "aldi",
       "date": "2025-09-01",
@@ -830,7 +830,7 @@
       "is_food": true
     },
     {
-      "item_key": "399942",
+      "item_key": "DELI SLICED TURKEY",
       "name": "Deli Sliced Turkey",
       "store": "aldi",
       "date": "2025-09-01",
@@ -840,7 +840,7 @@
       "is_food": true
     },
     {
-      "item_key": "383210",
+      "item_key": "BABY SWISS SLICES",
       "name": "Baby Swiss Slices",
       "store": "aldi",
       "date": "2025-09-01",
@@ -850,7 +850,7 @@
       "is_food": true
     },
     {
-      "item_key": "398792",
+      "item_key": "PREMIUM SAUSAGE",
       "name": "Premium Sausage",
       "store": "aldi",
       "date": "2025-09-01",
@@ -860,7 +860,7 @@
       "is_food": true
     },
     {
-      "item_key": "399338",
+      "item_key": "THICK CUT BACON",
       "name": "Thick Cut Bacon",
       "store": "aldi",
       "date": "2025-09-01",
@@ -870,7 +870,7 @@
       "is_food": true
     },
     {
-      "item_key": "270039",
+      "item_key": "HASH BROWN PATTIES",
       "name": "Hash Brown Patties",
       "store": "aldi",
       "date": "2025-09-01",
@@ -880,7 +880,7 @@
       "is_food": true
     },
     {
-      "item_key": "382931",
+      "item_key": "SOUR CREAM",
       "name": "Sour Cream",
       "store": "aldi",
       "date": "2025-09-01",
@@ -890,7 +890,7 @@
       "is_food": true
     },
     {
-      "item_key": "343665",
+      "item_key": "SKYLINE CHILI",
       "name": "Skyline Chili",
       "store": "aldi",
       "date": "2025-09-01",
@@ -900,7 +900,7 @@
       "is_food": true
     },
     {
-      "item_key": "367839",
+      "item_key": "LASAGNA 38OZ",
       "name": "Lasagna 38oz",
       "store": "aldi",
       "date": "2025-09-01",
@@ -910,8 +910,8 @@
       "is_food": true
     },
     {
-      "item_key": "716326",
-      "name": "Spicy Marg or Pine",
+      "item_key": "SPICY MARG OR PINE",
+      "name": "Spicy Marg Or Pine",
       "store": "aldi",
       "date": "2025-09-01",
       "trip_id": "Aldi 9.1",
@@ -920,7 +920,7 @@
       "is_food": true
     },
     {
-      "item_key": "488858",
+      "item_key": "JUMBO BLUEBERRIES",
       "name": "Jumbo Blueberries",
       "store": "aldi",
       "date": "2025-09-01",
@@ -930,8 +930,8 @@
       "is_food": true
     },
     {
-      "item_key": "371531",
-      "name": "Pretzel Sticks/Mini",
+      "item_key": "PRETZEL STICKS/MINI",
+      "name": "Pretzel Sticks/mini",
       "store": "aldi",
       "date": "2025-09-01",
       "trip_id": "Aldi 9.1",
@@ -940,7 +940,7 @@
       "is_food": true
     },
     {
-      "item_key": "416943",
+      "item_key": "WHOLE MILK",
       "name": "Whole Milk",
       "store": "aldi",
       "date": "2025-09-01",
@@ -950,7 +950,7 @@
       "is_food": true
     },
     {
-      "item_key": "382251",
+      "item_key": "YELLOW MUSTARD 20OZ",
       "name": "Yellow Mustard 20oz",
       "store": "aldi",
       "date": "2025-09-01",
@@ -960,8 +960,8 @@
       "is_food": true
     },
     {
-      "item_key": "282819",
-      "name": "36 oz. Ketchup",
+      "item_key": "36 OZ KETCHUP",
+      "name": "36 Oz Ketchup",
       "store": "aldi",
       "date": "2025-09-01",
       "trip_id": "Aldi 9.1",
@@ -971,7 +971,7 @@
     },
     {
       "item_key": "KRO BACON",
-      "name": "KRO BACON",
+      "name": "Kro Bacon",
       "store": "kroger",
       "date": "2025-08-23",
       "trip_id": "kroger-8.23",
@@ -981,7 +981,7 @@
     },
     {
       "item_key": "KRO PEPPERONI",
-      "name": "KRO PEPPERONI",
+      "name": "Kro Pepperoni",
       "store": "kroger",
       "date": "2025-08-23",
       "trip_id": "kroger-8.23",
@@ -991,7 +991,7 @@
     },
     {
       "item_key": "BLPK HOT DOG BUNS",
-      "name": "BLPK HOT DOG BUNS",
+      "name": "Blpk Hot Dog Buns",
       "store": "kroger",
       "date": "2025-08-23",
       "trip_id": "kroger-8.23",
@@ -1001,7 +1001,7 @@
     },
     {
       "item_key": "BLPK HOT DOG BUNS",
-      "name": "BLPK HOT DOG BUNS",
+      "name": "Blpk Hot Dog Buns",
       "store": "kroger",
       "date": "2025-08-23",
       "trip_id": "kroger-8.23",
@@ -1011,7 +1011,7 @@
     },
     {
       "item_key": "KRO 100% WHOLE WHEAT RTD BREAD",
-      "name": "KRO 100% WHOLE WHEAT RTD BREAD",
+      "name": "Kro 100% Whole Wheat Rtd Bread",
       "store": "kroger",
       "date": "2025-08-23",
       "trip_id": "kroger-8.23",
@@ -1021,7 +1021,7 @@
     },
     {
       "item_key": "BAR-S FRANKS",
-      "name": "BAR-S FRANKS",
+      "name": "Bar-S Franks",
       "store": "kroger",
       "date": "2025-08-23",
       "trip_id": "kroger-8.23",
@@ -1031,7 +1031,7 @@
     },
     {
       "item_key": "BAR-S FRANKS",
-      "name": "BAR-S FRANKS",
+      "name": "Bar-S Franks",
       "store": "kroger",
       "date": "2025-08-23",
       "trip_id": "kroger-8.23",
@@ -1041,7 +1041,7 @@
     },
     {
       "item_key": "KRO BEEF BURGERS",
-      "name": "KRO BEEF BURGERS",
+      "name": "Kro Beef Burgers",
       "store": "kroger",
       "date": "2025-08-26",
       "trip_id": "kroger-8.26-am",
@@ -1051,7 +1051,7 @@
     },
     {
       "item_key": "KRO HASHBROWN PATTIE",
-      "name": "KRO HASHBROWN PATTIE",
+      "name": "Kro Hashbrown Pattie",
       "store": "kroger",
       "date": "2025-08-26",
       "trip_id": "kroger-8.26-am",
@@ -1061,7 +1061,7 @@
     },
     {
       "item_key": "KRO HASHBROWN PATTIE",
-      "name": "KRO HASHBROWN PATTIE",
+      "name": "Kro Hashbrown Pattie",
       "store": "kroger",
       "date": "2025-08-26",
       "trip_id": "kroger-8.26-am",
@@ -1071,7 +1071,7 @@
     },
     {
       "item_key": "BAKERY CHOCOLATE CHIP COOKIE",
-      "name": "BAKERY CHOCOLATE CHIP COOKIE",
+      "name": "Bakery Chocolate Chip Cookie",
       "store": "kroger",
       "date": "2025-08-26",
       "trip_id": "kroger-8.26-pm",
@@ -1081,7 +1081,7 @@
     },
     {
       "item_key": "PRETZEL PROTEIN SOFT PRETZEL SHARP ROLL",
-      "name": "PRETZEL PROTEIN SOFT PRETZEL SHARP ROLL",
+      "name": "Pretzel Protein Soft Pretzel Sharp Roll",
       "store": "kroger",
       "date": "2025-08-26",
       "trip_id": "kroger-8.26-pm",
@@ -1091,7 +1091,7 @@
     },
     {
       "item_key": "PRETZEL PROTEIN SOFT PRETZEL SHARP ROLL",
-      "name": "PRETZEL PROTEIN SOFT PRETZEL SHARP ROLL",
+      "name": "Pretzel Protein Soft Pretzel Sharp Roll",
       "store": "kroger",
       "date": "2025-08-26",
       "trip_id": "kroger-8.26-pm",
@@ -1101,7 +1101,7 @@
     },
     {
       "item_key": "DR SQUARE SHAMPOO",
-      "name": "DR SQ SHAMPOO",
+      "name": "Dr Square Shampoo",
       "store": "kroger",
       "date": "2025-09-14",
       "trip_id": "kroger-9.14",
@@ -1111,7 +1111,7 @@
     },
     {
       "item_key": "KRO MEAT LASAGNA",
-      "name": "KRO MEAT LASAGNA",
+      "name": "Kro Meat Lasagna",
       "store": "kroger",
       "date": "2025-09-14",
       "trip_id": "kroger-9.14",
@@ -1121,7 +1121,7 @@
     },
     {
       "item_key": "STOUFFER CHICKEN FRIED RICE",
-      "name": "STOUFFER CHICKEN FRIED RICE",
+      "name": "Stouffer Chicken Fried Rice",
       "store": "kroger",
       "date": "2025-09-14",
       "trip_id": "kroger-9.14",
@@ -1130,8 +1130,8 @@
       "is_food": true
     },
     {
-      "item_key": "71373379830",
-      "name": "TACO MIX",
+      "item_key": "TACO MIX",
+      "name": "Taco Mix",
       "store": "meijer",
       "date": "2025-12-06",
       "trip_id": "Meijer 12.6",
@@ -1140,8 +1140,8 @@
       "is_food": true
     },
     {
-      "item_key": "41158002101",
-      "name": "DOLE SALAD",
+      "item_key": "DOLE SALAD",
+      "name": "Dole Salad",
       "store": "meijer",
       "date": "2025-12-06",
       "trip_id": "Meijer 12.6",
@@ -1150,8 +1150,8 @@
       "is_food": true
     },
     {
-      "item_key": "73264100311",
-      "name": "MISSION WRAP",
+      "item_key": "MISSION WRAP",
+      "name": "Mission Wrap",
       "store": "meijer",
       "date": "2025-12-06",
       "trip_id": "Meijer 12.6",
@@ -1160,8 +1160,8 @@
       "is_food": true
     },
     {
-      "item_key": "71928389012",
-      "name": "FROZEN PIZZA",
+      "item_key": "FROZEN PIZZA",
+      "name": "Frozen Pizza",
       "store": "meijer",
       "date": "2025-12-06",
       "trip_id": "Meijer 12.6",
@@ -1170,8 +1170,8 @@
       "is_food": true
     },
     {
-      "item_key": "85239100123",
-      "name": "ICE CREAM",
+      "item_key": "ICE CREAM",
+      "name": "Ice Cream",
       "store": "meijer",
       "date": "2025-12-06",
       "trip_id": "Meijer 12.6",
@@ -1180,8 +1180,8 @@
       "is_food": true
     },
     {
-      "item_key": "85239100456",
-      "name": "ICE CREAM",
+      "item_key": "ICE CREAM",
+      "name": "Ice Cream",
       "store": "meijer",
       "date": "2025-12-06",
       "trip_id": "Meijer 12.6",
@@ -1190,8 +1190,8 @@
       "is_food": true
     },
     {
-      "item_key": "71928389045",
-      "name": "FROZEN PIZZA",
+      "item_key": "FROZEN PIZZA",
+      "name": "Frozen Pizza",
       "store": "meijer",
       "date": "2025-12-06",
       "trip_id": "Meijer 12.6",
@@ -1200,8 +1200,8 @@
       "is_food": true
     },
     {
-      "item_key": "71928389100",
-      "name": "FROZEN PIZZA",
+      "item_key": "FROZEN PIZZA",
+      "name": "Frozen Pizza",
       "store": "meijer",
       "date": "2025-12-06",
       "trip_id": "Meijer 12.6",

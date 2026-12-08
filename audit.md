@@ -164,8 +164,8 @@ Keyword rules cover this sample, with an abbreviation list. No neural classifier
 
 ## FACTS THAT WILL BITE TRACKING "BY INDIVIDUAL FOOD ITEM"
 
-1. **Aldi identity = SKU.** 399942 turkey is the same product on 8.17 ($3.19 × 2) and 9.1 ($3.19 × 3). Use the 6-digit number, not the name.
-2. **Kroger identity = abbreviated string, no SKU.** KRO HASHBRN PATTIE is all you get. Fuzzy merge is mandatory.
+1. **Identity = human name (all stores, as of 2026-12-07).** `human_name_key(name)` groups "Campbell's Soup" / "Frozen Pizza" / "RTS Rice"→Microwave Rice across SKUs and stores. Store is a dimension on stats, not part of the key. SKU/code is passthrough only.
+2. **Kroger still needs alias expansion.** KRO HASHBRN PATTIE becomes KRO HASHBROWN PATTIE via the shared token map inside `human_name_key`.
 3. **Do not subtract Kroger savings from the line price.** You will understate spend by ~20% on trip 8.23.
 4. **Do not ingest Aldi `N x unit` lines as items.** You will overstate spend.
 5. **Qty is inconsistent even within Aldi.** Duplicate lines vs `N x`. Monthly totals need a merge step either way.
@@ -198,7 +198,7 @@ Stop at `TOTAL`. Ignore `MEIJER SAVINGS`, `SAVINGS TOTAL`, and the payment block
 
 ### Identity
 
-Product code is the item key (same role as Aldi 6-digit SKU). Display names alone are not unique: three different "FROZEN PIZZA" codes at $6.49 / $4.99 / $8.00 on the same trip.
+**Updated 2026-12-07:** Grouping key is the human name (`human_name_key`), not the product code. Three "FROZEN PIZZA" lines at $6.49 / $4.99 / $8.00 on the same trip merge to one Frozen Pizza row (qty 4, $19.48). Product code remains on the parse for reference only.
 
 ### Quantity vs price
 
