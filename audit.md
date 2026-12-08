@@ -1,6 +1,6 @@
-# Receipt Format Audit — Aldi + Kroger + Meijer
+# Receipt Format Audit — Aldi + Kroger
 
-Source: 5 real receipts (2 Aldi, 3 Kroger) plus 1 Meijer (store #224, 2026-12-06). No code written in the original audit; Meijer section added from the Dec 6 sample.
+Source: 5 real receipts (2 Aldi, 3 Kroger). No code written. This is the ground truth for parser design.
 
 ---
 
@@ -172,7 +172,6 @@ Keyword rules cover this sample, with an abbreviation list. No neural classifier
 6. **Weighable produce and BOGO are unseen.** Any parser locked to this sample will break the first time someone buys apples or a 2-for.
 7. **Tax is not spend-on-food.** $0.22/$0.46 sit in the footer; rounding −$0.02 is cash-only. Decide now whether monthly "spending" is merchandise subtotal or amount tendered.
 8. **Two Aldi tax jurisdictions already** (6.75% vs 7.80%). Don't hardcode one rate.
-
 ---
 
 ## MEIJER

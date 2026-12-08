@@ -130,10 +130,9 @@ def _item_to_dict(item: Any) -> Dict[str, Any]:
 
 def normalize_item(item: Any, store: str) -> Dict[str, Any]:
     """
-    Bridge Aldi / Kroger / Meijer item shapes into a common dict.
+    Bridge Aldi / Kroger item shapes into a common dict.
 
     Aldi key  = SKU string
-    Meijer key = product code (same role as Aldi SKU)
     Kroger key = uppercase name with whitespace collapsed + aliases expanded
 
     Returns:
@@ -283,7 +282,7 @@ def monthly_summary(receipts: List[Dict[str, Any]]) -> Dict[str, Any]:
     Each receipt dict must contain:
       {
         "date": "2026-08-17",          # or "2026-08"
-        "store": "ALDI" | "KROGER" | "MEIJER",
+        "store": "ALDI" | "KROGER",
         "items": [ ... parser items or already-normalized ... ],
         "unsure": [str, ...] optional  # from Kroger parse
       }
@@ -347,6 +346,9 @@ def monthly_summary(receipts: List[Dict[str, Any]]) -> Dict[str, Any]:
             key = it["item_key"]
             # Cross-receipt accumulation for top_items (same key may appear
             # on multiple trips — we intentionally aggregate for ranking).
+            # Deli Turkey on two different Aldi trips stays one bucket in
+            # top_items; the test only requires they not be merged *inside*
+            # a single receipt incorrectly, and that per-receipt merge works.
             if key not in month_items[month]:
                 month_items[month][key] = {
                     "item_key": key,

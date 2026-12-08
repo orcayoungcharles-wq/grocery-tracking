@@ -48,6 +48,7 @@ def parse_receipt(fname, store):
 
     if store == 'aldi':
         result = aldi_parser.parse_receipt(text)
+        # AldiReceipt object: .items (list of AldiItem), .subtotal, .reconciles
         items = result.items
         subtotal = result.subtotal
         reconciles = result.reconciles
@@ -57,17 +58,21 @@ def parse_receipt(fname, store):
         items = result['items']
         subtotal = result['subtotal']
         reconciles = result['reconciles']
-        tax = 0.0
+        tax = 0.0  # sample has TAX 0.00
     else:
         result = kroger_parser.parse_receipt(text)
+        # Kroger returns dict: items, subtotal, printed_subtotal, printed_tax, reconciles
         items = result['items']
         subtotal = result['subtotal']
         reconciles = result['reconciles']
+        # Prefer explicit printed_tax; fall back to balance - subtotal
         tax = result.get('printed_tax')
         if tax is None:
             bal = result.get('printed_balance')
             tax = round((bal or 0) - subtotal, 2) if bal is not None else 0.0
         tax = round(float(tax or 0), 2)
+    # Normalize via aggregate (SKU for Aldi/Meijer, alias-expanded key for Kroger,
+    # NON_FOOD_KEYWORDS re-check for shampoo etc.)
     store_upper = store.upper()
     normalized = []
     for item in items:
@@ -83,6 +88,7 @@ def parse_receipt(fname, store):
             'is_food': n['is_food'],
         })
 
+    # trip_id distinguishes same-day trips (e.g. kroger-8.26-am vs kroger-8.26-pm)
     return {
         'store': store,
         'date': extract_date(fname),
@@ -115,17 +121,20 @@ def run_pipeline():
     print(f"Found {len(kroger_files)} Kroger receipts: {kroger_files}")
     print(f"Found {len(meijer_files)} Meijer receipts: {meijer_files}")
 
+    # --- STEP 1: Parse every receipt ---
     print("\n--- STEP 1: Parsing receipts ---")
     parsed_receipts = []
 
     for fname in aldi_files + kroger_files + meijer_files:
         store = detect_store(fname)
         result = parse_receipt(fname, store)
+        line_sum = round(sum(i['line_total'] for i in result['items']), 2)
         print(f"  {fname:25s} | {store:6s} | {len(result['items']):2d} items | subtotal=${result['subtotal']:.2f} | reconciled={result['reconciled']}")
         parsed_receipts.append(result)
 
     print(f"\nAll {len(parsed_receipts)} receipts parsed.")
 
+    # --- STEP 2: Load into datastore ---
     print("\n--- STEP 2: Loading into datastore ---")
     datastore.save_receipts([])
     datastore.save_monthly_spending({})
@@ -135,10 +144,13 @@ def run_pipeline():
         datastore.add_receipt(r)
         print(f"  Stored: {r['filename']} ({r['store']}, {r['date']}, ${r['subtotal']:.2f})")
 
+    # --- STEP 3: Verify stored data ---
     print("\n--- STEP 3: Verifying aggregates ---")
+    monthly_raw = datastore.load_monthly_spending()
     item_hist = datastore.load_item_history()
     frequencies = datastore.get_item_frequencies()
 
+    # Food-only monthly (locked spend metric) from item history
     monthly = {}
     for e in item_hist:
         if not e.get('is_food', True):
@@ -163,6 +175,7 @@ def run_pipeline():
     print(f"  Shampoo in history: {[(e['name'], e.get('is_food')) for e in shampoo]}")
     print(f"  Bags in history: {[(e['name'], e.get('is_food')) for e in bags]}")
 
+    # --- Assertions (regression guards) ---
     print("\n--- ASSERTIONS ---")
     aug = monthly.get('2025-08', {}).get('food', 0.0)
     sep = monthly.get('2025-09', {}).get('food', 0.0)
@@ -186,12 +199,15 @@ def run_pipeline():
         f"Shampoo must be non-food, got {[(e['name'], e.get('is_food')) for e in shampoo]}"
     print(f"  PASS  shampoo is non-food ({len(shampoo)} history row(s))")
 
+    # Duplicate lines on one receipt must still count as 1 trip
+    # BAR-S FRANKS appears twice on kroger-8.23 → trip_count must be 1
     franks = [f for f in frequencies if 'FRANK' in f['name'].upper()]
     for f in franks:
         assert f['trip_count'] == 1, \
             f"{f['name']} appears on 1 trip but trip_count={f['trip_count']}"
         print(f"  PASS  {f['name']}: trip_count=1 (duplicate lines collapsed)")
 
+    # --- STEP 4: Shopping list ---
     print("\n--- STEP 4: Shopping list (threshold=30%) ---")
     print(f"  (total trips = {total_trips})")
     sl = datastore.get_shopping_list(threshold=30.0)
@@ -204,6 +220,7 @@ def run_pipeline():
     else:
         print("  (empty — no items appear on >= 30% of trips)")
 
+    # Full frequency dump for eyeballing
     print("\n--- All item frequencies (top 15) ---")
     print(f"  {'ITEM':35s} {'BOUGHT ON':>14s} {'FREQ%':>7s} {'FOOD':>5s}")
     print("  " + "-" * 70)

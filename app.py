@@ -17,6 +17,7 @@ import datastore
 import aggregate
 import aldi_parser_shim as aldi_parser
 import kroger_parser_shim as kroger_parser
+import meijer_parser_shim as meijer_parser
 
 st.set_page_config(
     page_title="Grocery Tracker",
@@ -205,6 +206,7 @@ BAR_COLOR_ALT = "#0077aa"
 STORE_PIE_COLORS = {
     "aldi": "#f0a030",    # amber
     "kroger": "#3d8fd1",  # steel blue
+    "meijer": "#c41e3a",  # Meijer red
 }
 PIE_FALLBACK = ["#e07040", "#c05060", "#8060a0", "#30a090"]
 
@@ -258,6 +260,15 @@ def parse_uploaded_text(text: str, store: str, filename: str) -> dict:
             m_due = re.search(r"AMOUNT\s+DUE\s+([\d.]+)", text, re.I)
             if m_due and subtotal is not None:
                 tax = round(max(0.0, float(m_due.group(1)) - float(subtotal)), 2)
+    elif store == "meijer":
+        result = meijer_parser.parse_receipt(text)
+        items_raw = result["items"]
+        subtotal = result["subtotal"]
+        reconciles = result["reconciles"]
+        tax = 0.0
+        m_tax = re.search(r"^\s*TAX\s+([\d.]+)", text, re.I | re.M)
+        if m_tax:
+            tax = round(float(m_tax.group(1)), 2)
     else:
         result = kroger_parser.parse_receipt(text)
         items_raw = result["items"]
@@ -314,6 +325,8 @@ def detect_store_from_name(name: str) -> str | None:
         return "aldi"
     if "kroger" in n:
         return "kroger"
+    if "meijer" in n:
+        return "meijer"
     return None
 
 
@@ -384,6 +397,11 @@ st.sidebar.markdown("---")
 if "active_user" not in st.session_state:
     st.session_state["active_user"] = datastore.DEFAULT_USER
 datastore.set_user(st.session_state["active_user"])
+
+# After sleep/redeploy the filesystem is empty. Restore from the seed file
+# committed in the repo so you don't have to manually upload a backup.
+if datastore.ensure_seed_loaded():
+    st.toast("Restored data from seed backup (app had no local receipts).", icon="💾")
 
 users = datastore.list_users()
 
@@ -1062,6 +1080,14 @@ elif page == "Receipts":
                 del_key = f"del_{trip_key}_{i}"
                 if st.button("Delete this receipt", key=del_key, type="secondary"):
                     if datastore.delete_receipt(str(trip_key)):
+                        import json as _json
+                        bundle = datastore.export_bundle()
+                        st.session_state["last_backup_payload"] = _json.dumps(
+                            bundle, indent=2, default=str
+                        )
+                        st.session_state["last_backup_count"] = len(
+                            bundle.get("receipts", [])
+                        )
                         st.success(f"Deleted {trip_key}.")
                         st.rerun()
                     else:
@@ -1081,7 +1107,7 @@ elif page == "Upload":
 
     store = st.selectbox(
         "Store",
-        ["aldi", "kroger"],
+        ["aldi", "kroger", "meijer"],
         format_func=lambda s: datastore.display_store(s),
     )
     if ocr_mod.has_api_key():
@@ -1200,6 +1226,16 @@ elif page == "Upload":
             if choice == "Include anyway" and st.button("Store receipt", type="primary"):
                 try:
                     datastore.add_receipt(preview)
+                    # Keep a fresh downloadable backup in session so the next
+                    # screen (or Backup page) can offer it without an extra trip.
+                    import json as _json
+                    bundle = datastore.export_bundle()
+                    st.session_state["last_backup_payload"] = _json.dumps(
+                        bundle, indent=2, default=str
+                    )
+                    st.session_state["last_backup_count"] = len(
+                        bundle.get("receipts", [])
+                    )
                     st.success(
                         f"Stored {datastore.display_store(store)} receipt "
                         f"({preview['date']}) — ${preview['total']:.2f}"
@@ -1211,6 +1247,22 @@ elif page == "Upload":
                     st.error(f"Parse/store failed: {e}")
                     st.exception(e)
 
+    # After a successful store, offer the updated backup download immediately
+    if "last_backup_payload" in st.session_state:
+        st.markdown("---")
+        st.info(
+            "Data changed. Download the updated backup so the next cold start "
+            "can restore it (or commit it as `seed_backup.json` in the repo)."
+        )
+        st.download_button(
+            label=f"Download updated backup ({st.session_state.get('last_backup_count', '?')} receipts)",
+            data=st.session_state["last_backup_payload"],
+            file_name="grocery-tracker-backup.json",
+            mime="application/json",
+            type="primary",
+            key="upload_page_backup_dl",
+        )
+
 # ---------------------------------------------------------------------------
 # Backup
 # ---------------------------------------------------------------------------
@@ -1218,11 +1270,13 @@ elif page == "Backup":
     st.title("Backup & Restore")
     st.markdown(
         """
-Streamlit Community Cloud **wipes the filesystem** on every redeploy and often
-after idle timeouts. Use this page to keep a local copy of your data.
+Streamlit Community Cloud **wipes the local filesystem** on redeploy and after
+idle sleep. Two layers protect your data:
 
-1. Click **Download backup** after each shopping trip (or weekly).
-2. After a restart, upload that JSON file and choose **Replace** or **Merge**.
+1. **Seed file** (`seed_backup.json` in the repo) — restored automatically on
+   startup when the app has no local receipts.
+2. **Download / upload** — keep a copy on your phone or laptop for merge after
+   you add new trips.
 """
     )
 
@@ -1242,6 +1296,11 @@ after idle timeouts. Use this page to keep a local copy of your data.
         )
         st.caption("Includes receipts, monthly totals, and item history.")
 
+        # Also refresh the on-disk seed so a local run / next deploy can use it
+        if st.button("Update seed file on disk", help="Writes seed_backup.json next to the app code (for git commit)."):
+            path = datastore.write_seed_backup(bundle)
+            st.success(f"Wrote {path.name} ({len(bundle.get('receipts', []))} receipts). Commit & push to make it the default for the next cold start.")
+
     with col_b:
         st.subheader("Import")
         up = st.file_uploader("Backup JSON", type=["json"])
@@ -1256,11 +1315,31 @@ after idle timeouts. Use this page to keep a local copy of your data.
                 import json
                 bundle = json.loads(up.read().decode("utf-8"))
                 n = datastore.import_bundle(bundle, mode=mode)
+                # Keep seed in sync with what we just restored
+                try:
+                    datastore.write_seed_backup(bundle)
+                except Exception:
+                    pass
                 st.success(f"Restored. Now storing {n} receipts.")
                 st.rerun()
             except Exception as e:
                 st.error(f"Restore failed: {e}")
                 st.exception(e)
+
+    st.markdown("---")
+    st.subheader("How auto-restore works")
+    st.markdown(
+        """
+- On every startup the app checks whether the active user has any receipts.
+- If empty **and** `seed_backup.json` exists in the repo, it loads that file
+  automatically (toast: “Restored data from seed backup”).
+- After you store a new receipt, a download button appears on the Upload page
+  so you can grab the updated JSON without opening this page.
+- To make the latest data the default for the *next* cold start: download the
+  backup, save it as `seed_backup.json` in the GitHub repo, and push (or use
+  **Update seed file on disk** locally then commit).
+"""
+    )
 
     st.markdown("---")
     st.subheader("Current store summary")

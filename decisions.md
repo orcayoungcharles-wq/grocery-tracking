@@ -97,7 +97,6 @@ Every design decision locked for this project, with date, rationale, and revisio
 **Choice:** classify as "frozen" only when the receipt explicitly says so; otherwise default to pantry with a confidence flag  
 **Reason:** Nothing on paper says "frozen" — hash browns and lasagna are product-knowledge guesses. Trust the receipt over assumptions.  
 **Reversed by:** N/A  
-
 ---
 
 ## Decision: Meijer item identity
