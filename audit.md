@@ -200,6 +200,10 @@ Stop at `TOTAL`. Ignore `MEIJER SAVINGS`, `SAVINGS TOTAL`, and the payment block
 
 **Updated 2026-12-07:** Grouping key is the human name (`human_name_key`), not the product code. Three "FROZEN PIZZA" lines at $6.49 / $4.99 / $8.00 on the same trip merge to one Frozen Pizza row (qty 4, $19.48). Product code remains on the parse for reference only.
 
+**Updated 2026-12-23 (Frozen Pizza alias):** Any receipt name containing `PIZZA` (and not ROLLS/SAUCE/CRUST/DOUGH) groups as `FROZEN PIZZA`. Explicit Aldi abbreviation list includes `RC CHS OR PEP` (SKU 704496 on Aldi 10.25, qty 2 / $8.98) so it joins the same Frozen Pizza row as Meijer. Frequencies re-apply `human_name_key` on the stored name so already-saved rows re-group without re-upload.
+
+**Updated 2026-12-23 (cross-store human-name aliases):** Merges in `human_name_key`: Burgers (incl. 85% Beef Patty), Hash Brown Patties (HASHBRN/PATTY singular too), Hotdogs (+franks; Frank's RedHot/sauce excluded), Hot Dog Buns (BLPK), Bacon (turkey yes, bits no), Pepperoni, Whole Wheat Bread (not 45 Cal), Lasagna, Pasta, Cheese Crackers (+Cheez-It), Tortillas (flour/fajita/Mission wrap), Pretzels (hard sticks/minis only), Canned Chicken (`KRO PRM CHICKEN CHKN`). Deliberately separate: Chili with Beans vs Skyline Chili; Chicken Breast vs Canned Chicken; soft protein pretzel roll; 45 Cal Wheat Bread; Hamburger Buns vs Hot Dog Buns.
+
 ### Quantity vs price
 
 Price on the item line is the **line total** paid. Quantity defaults to 1; child `N @ …` lines set qty and unit_price. Sample has 8 item lines, 10 units after merge.

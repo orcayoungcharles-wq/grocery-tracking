@@ -121,3 +121,33 @@ Every design decision locked for this project, with date, rationale, and revisio
 **Reason:** Charlie wants stats and shopping list grouped by what a person would call the item across stores. Code/SKU identity kept differently-priced same-name lines separate, but that level of detail is not needed for this project. Phrase aliases handle known cases (RTS RICE / READY TO SERVE RICE / READY RICE → MICROWAVE RICE; size-prefixed HOT DOGS → HOTDOGS; HOT DOG BUNS stays separate). No fuzzy matching, no LLM classification.  
 **Reversed by:** N/A  
 
+---
+
+## Decision: Frozen Pizza human-name alias
+**Date:** 2026-12-23  
+**Choice:** Phrase alias in `human_name_key` (before token expansion): any name containing the word `PIZZA` maps to `FROZEN PIZZA` / "Frozen Pizza", except when the name also contains ROLLS, SAUCE, CRUST, or DOUGH. Plus a small explicit list of Aldi abbreviations that mean frozen pizza without the word pizza — currently `RC CHS OR PEP` (rising crust cheese or pepperoni). Easy to extend the list; do not guess ambiguous names (pepperoni alone, cheese alone stay separate).  
+**Reason:** Meijer already prints "FROZEN PIZZA" and the three Dec-6 lines merge correctly. Aldi prints product abbreviations (e.g. "RC Chs or Pep") that a person still calls frozen pizza. Grouping by what a person would call it matches Microwave Rice and Hotdogs. On-read re-normalize in `get_item_frequencies` applies the alias to already-stored rows without re-upload.  
+**Reversed by:** N/A  
+
+
+---
+
+## Decision: Extended human-name cross-store aliases
+**Date:** 2026-12-23  
+**Choice:** Phrase aliases in `human_name_key` (before token expansion):  
+- **HOTDOGS** — `HOT DOG(S)` (optional size prefix), `BAR-S FRANKS`, `UNCURED BEEF FRANK` / `FRANK(S)`; exclude names containing `SAUCE` or `RED HOT` (Frank's RedHot stays out)  
+- **HOT DOG BUNS** / **HAMBURGER BUNS** — separate keys; brand prefix on hot dog buns ignored  
+- **BURGERS** — `BEEF PATTY/PATTIE/PATTIES`, `BEEF BURGERS` (incl. `85% Beef Patty`); not hash-brown patties  
+- **HASH BROWN PATTIES** — `HASH BROWN` / `HASHBROWN` / `HASHBRN` + `PATTY/PATTIE/PATTIES`  
+- **BACON** — name contains `BACON` including turkey bacon; **BACON BITS** stays separate  
+- **PEPPERONI** — packaged pepperoni (not pizza lines)  
+- **WHOLE WHEAT BREAD** — `100% (WHOLE) WHEAT … BREAD`; **45 Cal Wheat Bread** deliberately separate  
+- **LASAGNA** — any name containing `LASAGNA`  
+- **PASTA** — any name containing `PASTA` (Bon Italia + Long Bronze)  
+- **CHEESE CRACKERS** — generic cheese crackers + Cheez-It  
+- **TORTILLAS** — flour tortillas, fajita tortillas, Mission wrap  
+- **PRETZELS** — hard pretzel sticks/minis only; soft protein pretzel roll stays separate  
+- **CANNED CHICKEN** — Kroger `PRM CHICKEN CHKN` / explicit canned chicken labels  
+**Deliberately separate:** Chili with Beans vs Skyline Chili (not merged as Chili); Chicken Breast vs Canned Chicken; soft protein pretzel roll vs hard pretzels; 45 Cal Wheat Bread vs Whole Wheat Bread.  
+**Reason:** Human-name shopping-list grouping across Aldi/Kroger/Meijer. Charlie resolved former under-80% pairs on 2026-12-23 (chili left separate; KRO PRM chicken = canned). On-read re-normalize covers stored rows.  
+**Reversed by:** N/A  

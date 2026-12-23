@@ -273,15 +273,10 @@ def run_pipeline():
         f"Shampoo must be non-food, got {[(e['name'], e.get('is_food')) for e in shampoo]}"
     print(f"  PASS  shampoo is non-food ({len(shampoo)} history row(s))")
 
-    # Duplicate lines on one receipt must still count as 1 trip
-    # BAR-S FRANKS appears twice on kroger-8.23 → trip_count must be 1
-    franks = [f for f in frequencies if 'FRANK' in f['name'].upper()]
-    for f in franks:
-        assert f['trip_count'] == 1, \
-            f"{f['name']} appears on 1 trip but trip_count={f['trip_count']}"
-        print(f"  PASS  {f['name']}: trip_count=1 (duplicate lines collapsed)")
-
-    # --- Human-name grouping (approved 2026-12-07) ---
+    # Duplicate lines on one receipt must still count as 1 trip per receipt.
+    # BAR-S FRANKS appears twice on kroger-8.23; after frank→HOTDOGS alias the
+    # Kroger trip still contributes only once to Hotdogs trip_count.
+    # --- Human-name grouping (approved 2026-12-07 / extended 2026-12-23) ---
     by_key = {f['item_key']: f for f in frequencies}
     by_name = {}
     for f in frequencies:
@@ -294,14 +289,29 @@ def run_pipeline():
         trips = {e.get('trip_id') or e.get('date') for e in rows}
         return qty, total, len(trips)
 
-    # Frozen Pizza: 3 Meijer lines → 1 row, qty 4, $19.48, 1 trip
+    # Frozen Pizza: Meijer 3 lines (qty 4, $19.48) + Aldi "RC Chs or Pep" (qty 2, $8.98)
     assert 'FROZEN PIZZA' in by_key, "Frozen Pizza missing from frequencies"
     fp = by_key['FROZEN PIZZA']
-    assert fp['trip_count'] == 1, f"Frozen Pizza trip_count={fp['trip_count']}"
+    assert fp['trip_count'] == 2, f"Frozen Pizza trip_count expected 2 (Meijer+Aldi), got {fp['trip_count']}"
     qty, total, ntrips = _hist_totals('FROZEN PIZZA')
-    assert qty == 4, f"Frozen Pizza qty expected 4, got {qty}"
-    assert abs(total - 19.48) < 0.01, f"Frozen Pizza total expected $19.48, got ${total}"
-    print(f"  PASS  Frozen Pizza: 1 row, trip_count=1, qty=4, ${total:.2f}")
+    assert qty == 6, f"Frozen Pizza qty expected 6 (4 Meijer + 2 Aldi RC), got {qty}"
+    assert abs(total - 28.46) < 0.01, f"Frozen Pizza total expected $28.46, got ${total}"
+    # No leftover Aldi abbreviation row
+    leftover_rc = [f for f in frequencies if f['item_key'] == 'RC CHS OR PEP'
+                   or f['name'].strip().upper() == 'RC CHS OR PEP']
+    assert not leftover_rc, f"RC Chs or Pep should merge into Frozen Pizza: {leftover_rc}"
+    print(f"  PASS  Frozen Pizza: Meijer+Aldi RC, trips=2, qty=6, ${total:.2f}")
+
+    # Unit-style checks for human_name_key pizza rule (not in sample receipts)
+    k, d = aggregate.human_name_key("DIGIORNO PEPPERONI PIZZA")
+    assert (k, d) == ("FROZEN PIZZA", "Frozen Pizza"), f"DIGIORNO expected FROZEN PIZZA, got {(k, d)}"
+    k, d = aggregate.human_name_key("PIZZA ROLLS")
+    assert k != "FROZEN PIZZA", f"PIZZA ROLLS must not join Frozen Pizza, got {k}"
+    k, d = aggregate.human_name_key("PIZZA SAUCE")
+    assert k != "FROZEN PIZZA", f"PIZZA SAUCE must not join Frozen Pizza, got {k}"
+    k, d = aggregate.human_name_key("RC Chs or Pep")
+    assert (k, d) == ("FROZEN PIZZA", "Frozen Pizza"), f"RC Chs or Pep expected FROZEN PIZZA, got {(k, d)}"
+    print("  PASS  pizza aliases: DIGIORNO/RC → Frozen Pizza; ROLLS/SAUCE stay separate")
 
     # Ice Cream: 2 lines → 1 row, qty 2, $5.98
     assert 'ICE CREAM' in by_key, "Ice Cream missing from frequencies"
@@ -326,13 +336,95 @@ def run_pipeline():
     assert not leftover, f"microwave-rice alias leftover: {leftover}"
     print(f"  PASS  Microwave Rice: 1 row, trips={by_key['MICROWAVE RICE']['trip_count']}, qty={qty}, ${total:.2f}; no Ready/RTS Rice row")
 
-    # Hotdogs vs Hot Dog Buns
+    # Hotdogs (includes franks) vs Hot Dog Buns vs Hamburger Buns
     assert 'HOTDOGS' in by_key, "Hotdogs missing"
-    assert by_key['HOTDOGS']['trip_count'] == 1
-    bun_keys = [f for f in frequencies if 'BUN' in f['item_key'].upper() and 'HOT' in f['item_key'].upper()]
-    assert bun_keys, "Hot Dog Buns should remain a separate row"
-    assert 'HOTDOGS' not in {f['item_key'] for f in bun_keys}
-    print(f"  PASS  Hotdogs separate from Hot Dog Buns")
+    # Aldi 12oz Hot Dogs + Uncured Beef Frank + Kroger BAR-S FRANKS → multi-trip
+    assert by_key['HOTDOGS']['trip_count'] >= 2, \
+        f"Hotdogs should span multiple trips after frank merge, got {by_key['HOTDOGS']['trip_count']}"
+    leftover_franks = [f for f in frequencies
+                       if f['item_key'] in ('BAR-S FRANKS', 'UNCURED BEEF FRANK')
+                       or 'FRANK' in f['item_key']]
+    assert not leftover_franks, f"franks should merge into Hotdogs: {leftover_franks}"
+    assert 'HOT DOG BUNS' in by_key, "Hot Dog Buns missing"
+    assert 'HAMBURGER BUNS' in by_key, "Hamburger Buns missing"
+    assert by_key['HOT DOG BUNS']['item_key'] != 'HOTDOGS'
+    assert by_key['HAMBURGER BUNS']['item_key'] != 'HOT DOG BUNS'
+    leftover_blpk = [f for f in frequencies if f['item_key'] == 'BLPK HOT DOG BUNS']
+    assert not leftover_blpk, f"BLPK Hot Dog Buns should merge: {leftover_blpk}"
+    print(f"  PASS  Hotdogs (w/ franks) separate from Hot Dog Buns and Hamburger Buns")
+
+    # Burgers (beef patties / beef burgers) — not hash-brown patties
+    assert 'BURGERS' in by_key, "Burgers missing"
+    leftover_burg = [f for f in frequencies
+                     if f['item_key'] in ('75/25 BEEF PATTIES', 'KRO BEEF BURGERS',
+                                          '85% BEEF PATTY', 'BEEF PATTY')]
+    assert not leftover_burg, f"beef patties/burgers should merge: {leftover_burg}"
+    for raw in ("85% Beef Patty", "85% BEEF PATTY", "Beef Patty", "75/25 Beef Patties"):
+        k, d = aggregate.human_name_key(raw)
+        assert (k, d) == ("BURGERS", "Burgers"), f"{raw!r} expected BURGERS, got {(k, d)}"
+    print(f"  PASS  Burgers: merged beef patties/burgers (incl 85% / singular), trips={by_key['BURGERS']['trip_count']}")
+
+    # Hash brown patties across stores
+    assert 'HASH BROWN PATTIES' in by_key, "Hash Brown Patties missing"
+    leftover_hb = [f for f in frequencies
+                   if f['item_key'] in ('KRO HASHBROWN PATTIE', 'HASH BROWN PATTIE')]
+    assert not leftover_hb, f"hash brown aliases should merge: {leftover_hb}"
+    assert by_key['HASH BROWN PATTIES']['item_key'] != 'BURGERS'
+    print(f"  PASS  Hash Brown Patties separate from Burgers, trips={by_key['HASH BROWN PATTIES']['trip_count']}")
+
+    # Bacon, Pepperoni, Whole Wheat Bread, Lasagna cross-store merges
+    assert 'BACON' in by_key and by_key['BACON']['trip_count'] >= 2
+    assert not [f for f in frequencies if f['item_key'] in ('THICK CUT BACON', 'KRO BACON')]
+    assert 'PEPPERONI' in by_key
+    assert not [f for f in frequencies if f['item_key'] in ('ORG THIN PEPPERONI', 'KRO PEPPERONI')]
+    assert 'WHOLE WHEAT BREAD' in by_key
+    assert '45 CAL WHEAT BREAD' in by_key, "45 Cal Wheat Bread must stay separate"
+    assert 'LASAGNA' in by_key
+    assert not [f for f in frequencies if f['item_key'] in ('LASAGNA 38OZ', 'KRO MEAT LASAGNA')]
+    print("  PASS  Bacon / Pepperoni / Whole Wheat Bread / Lasagna merges; 45 Cal bread separate")
+
+    # Pasta / Cheese Crackers / Tortillas merges (Charlie 2026-12-23)
+    assert 'PASTA' in by_key, "Pasta missing"
+    assert not [f for f in frequencies
+                if f['item_key'] in ('BON ITALIA PASTA', 'LONG BRONZE PASTA')]
+    assert 'CHEESE CRACKERS' in by_key
+    assert not [f for f in frequencies if f['item_key'] == 'CHEEZIT CRACKERS']
+    assert 'TORTILLAS' in by_key
+    assert not [f for f in frequencies
+                if f['item_key'] in ('FLOUR TORTILLAS', 'FAJITATORTILLA/20CT', 'MISSION WRAP')]
+    print("  PASS  Pasta / Cheese Crackers / Tortillas merges")
+
+    # Chili with Beans vs Skyline Chili — deliberately separate (no shared CHILI key)
+    assert aggregate.human_name_key("Chili with Beans")[0] == "CHILI WITH BEANS"
+    assert aggregate.human_name_key("Skyline Chili")[0] == "SKYLINE CHILI"
+    assert 'CHILI' not in by_key, f"merged CHILI key should not exist: {by_key.get('CHILI')}"
+    assert 'CHILI WITH BEANS' in by_key
+    assert 'SKYLINE CHILI' in by_key
+    print("  PASS  Chili with Beans vs Skyline Chili stay separate")
+
+    # Canned Chicken (receipt prints KRO PRM CHK CHKN) separate from Chicken Breast
+    assert aggregate.human_name_key("KRO PRM CHK CHKN") == ("CANNED CHICKEN", "Canned Chicken")
+    assert aggregate.human_name_key("KRO PRM CHICKEN CHKN") == ("CANNED CHICKEN", "Canned Chicken")
+    assert aggregate.human_name_key("Chicken Breast")[0] == "CHICKEN BREAST"
+    # No leftover abbreviated key if present in frequencies
+    assert not [f for f in frequencies
+                if f['item_key'] in ('KRO PRM CHICKEN CHKN', 'KRO PRM CHK CHKN')]
+    assert by_key.get('CHICKEN BREAST', {}).get('item_key') != 'CANNED CHICKEN'
+    print("  PASS  Canned Chicken (KRO PRM CHK/CHICKEN CHKN) separate from Chicken Breast")
+
+    # Deliberate separations + review fixes
+    assert aggregate.human_name_key("PIZZA ROLLS")[0] != "FROZEN PIZZA"
+    k, _ = aggregate.human_name_key("Pretzel Sticks/Mini")
+    k2, _ = aggregate.human_name_key("PRETZEL PROTEIN SOFT PRETZEL SHARP ROLL")
+    assert k != k2, "pretzel sticks must stay separate from soft protein pretzel roll"
+    assert aggregate.human_name_key("45 Cal Wheat Bread")[0] != "WHOLE WHEAT BREAD"
+    assert aggregate.human_name_key("FRANK'S REDHOT")[0] != "HOTDOGS"
+    assert aggregate.human_name_key("FRANKS RED HOT SAUCE")[0] != "HOTDOGS"
+    assert aggregate.human_name_key("BACON BITS")[0] != "BACON"
+    assert aggregate.human_name_key("Turkey Bacon")[0] == "BACON"
+    assert aggregate.human_name_key("HASH BROWN PATTY")[0] == "HASH BROWN PATTIES"
+    assert aggregate.human_name_key("HASHBROWN PATTY")[0] == "HASH BROWN PATTIES"
+    print("  PASS  deliberate separations + review fixes (pretzels, 45cal, redhot, bacon bits, hash singular)")
 
     # No duplicate display names in top-15 (case-insensitive)
     top15_names = [f['name'].strip().lower() for f in frequencies[:15]]

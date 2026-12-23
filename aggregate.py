@@ -112,20 +112,32 @@ def human_name_key(name: str) -> tuple[str, str]:
     # strip trailing punctuation from whole string edges
     upper = upper.strip(".,;|")
 
-    # --- Phrase aliases (exact normalized-name matches only) ---
-    # Hot dog buns must stay separate — check before HOTDOGS rule.
-    is_hot_dog_buns = bool(re.search(r"\bHOT\s*DOGS?\s+BUNS\b", upper))
+    # --- Phrase aliases (run before token expansion) ---
+    # Order matters: more specific forms (buns, hash-brown patties) before
+    # broader ones (hotdogs/franks, burgers).
 
-    # "12 OZ HOT DOGS" / "HOT DOG" / "HOT DOGS" -> HOTDOGS (not buns)
-    if not is_hot_dog_buns:
-        # Strip a leading size prefix like "12 OZ " or "16OZ."
-        hotdog_body = re.sub(
-            r"^\d+\s*OZ\.?\s+",
-            "",
-            upper,
-        )
-        if re.fullmatch(r"HOT\s*DOGS?", hotdog_body):
-            return "HOTDOGS", "Hotdogs"
+    # Hot dog buns stay their own group (not Hotdogs, not Hamburger Buns).
+    # Covers "HOT DOG BUNS", "BLPK HOT DOG BUNS", brand-prefixed variants.
+    if re.search(r"\bHOT\s*DOGS?\s+BUNS\b", upper):
+        return "HOT DOG BUNS", "Hot Dog Buns"
+
+    # Hamburger buns stay separate from hot dog buns.
+    if re.search(r"\bHAMBURGER\s+BUNS\b", upper):
+        return "HAMBURGER BUNS", "Hamburger Buns"
+
+    # Hotdogs / franks (not buns). Size prefix "12 OZ " stripped for match.
+    # BAR-S FRANKS, UNCURED BEEF FRANK, HOT DOG(S) → HOTDOGS.
+    # Exclude hot sauce / FRANK'S REDHOT (name contains SAUCE or REDHOT).
+    hotdog_body = re.sub(r"^\d+\s*OZ\.?\s+", "", upper)
+    hotdog_body = re.sub(r"^(BAR-S|BAR\s+S|KRO|BLPK)\s+", "", hotdog_body)
+    is_hot_sauce = bool(
+        re.search(r"\bSAUCE\b", upper) or re.search(r"\bRED\s*HOT\b", upper)
+    )
+    if not is_hot_sauce and (
+        re.fullmatch(r"HOT\s*DOGS?", hotdog_body)
+        or re.search(r"\b(FRANKS?|BEEF\s+FRANK)\b", upper)
+    ):
+        return "HOTDOGS", "Hotdogs"
 
     # Microwave-rice pouch aliases (exact phrase only; not fried/cooked rice dishes)
     # RTS RICE / READY TO SERVE RICE / READY RICE -> MICROWAVE RICE
@@ -135,6 +147,101 @@ def human_name_key(name: str) -> tuple[str, str]:
         or re.search(r"\bREADY\s+RICE\b", upper)
     ):
         return "MICROWAVE RICE", "Microwave Rice"
+
+    # Frozen pizza: any name containing PIZZA, unless it's rolls/sauce/crust/dough.
+    # Explicit Aldi abbreviations that mean frozen pizza without the word "pizza".
+    _FROZEN_PIZZA_ALIASES = {
+        "RC CHS OR PEP",  # Aldi rising-crust cheese or pepperoni
+    }
+    if upper in _FROZEN_PIZZA_ALIASES:
+        return "FROZEN PIZZA", "Frozen Pizza"
+    if re.search(r"\bPIZZA\b", upper):
+        if not re.search(r"\b(ROLLS?|SAUCE|CRUST|DOUGH)\b", upper):
+            return "FROZEN PIZZA", "Frozen Pizza"
+
+    # Hash brown patties (before general burgers/patties rule).
+    # HASH BROWN / HASHBROWN / HASHBRN + PATTY/PATTIE/PATTIES → HASH BROWN PATTIES
+    _hb_patty = r"PATT(?:Y|IES?)"
+    if (
+        re.search(rf"\bHASH\s*BROWN\s*{_hb_patty}\b", upper)
+        or re.search(rf"\bHASHBROWN\s*{_hb_patty}\b", upper)
+        or re.search(rf"\bHASHBRN\s*{_hb_patty}\b", upper)
+    ):
+        return "HASH BROWN PATTIES", "Hash Brown Patties"
+
+    # Burgers / beef patties (not hash-brown patties).
+    # 75/25 BEEF PATTIES, 85% BEEF PATTY, KRO BEEF BURGERS → BURGERS
+    # PATTY / PATTIE / PATTIES all count (singular and plural spellings).
+    if re.search(r"\bBEEF\s+PATT(?:Y|IES?)\b", upper) or re.search(
+        r"\bBEEF\s+BURGERS?\b", upper
+    ):
+        return "BURGERS", "Burgers"
+    if re.fullmatch(r"(KRO\s+)?BURGERS?", upper):
+        return "BURGERS", "Burgers"
+
+    # Bacon (style / brand prefix ignored). Turkey bacon joins; BACON BITS stays out.
+    # THICK CUT BACON, KRO BACON, TURKEY BACON → BACON
+    if re.search(r"\bBACON\b", upper) and not re.search(r"\bBITS?\b", upper):
+        return "BACON", "Bacon"
+
+    # Packaged pepperoni slices (not pizza that contains pepperoni — already handled).
+    # ORG THIN PEPPERONI, KRO PEPPERONI → PEPPERONI
+    if re.search(r"\bPEPPERONI\b", upper) and not re.search(r"\bPIZZA\b", upper):
+        return "PEPPERONI", "Pepperoni"
+
+    # 100% whole wheat bread (not 45-cal specialty loaves).
+    # 100% WHEAT BREAD, KRO 100% WHOLE WHEAT RTD BREAD → WHOLE WHEAT BREAD
+    if re.search(r"\b100\s*%\s*(WHOLE\s+)?WHEAT\b", upper) and re.search(
+        r"\bBREAD\b", upper
+    ):
+        return "WHOLE WHEAT BREAD", "Whole Wheat Bread"
+
+    # Frozen lasagna (size / "meat" qualifier ignored).
+    # LASAGNA 38OZ, KRO MEAT LASAGNA → LASAGNA
+    if re.search(r"\bLASAGNA\b", upper):
+        return "LASAGNA", "Lasagna"
+
+    # Pasta (any plain pasta line; shapes/brands still pasta on the list).
+    # BON ITALIA PASTA, LONG BRONZE PASTA → PASTA
+    if re.search(r"\bPASTA\b", upper):
+        return "PASTA", "Pasta"
+
+    # Cheese crackers (generic + Cheez-It brand).
+    # CHEESE CRACKERS, CHEEZIT CRACKERS → CHEESE CRACKERS
+    if re.search(r"\bCHEEZ\s*IT\b", upper) or re.search(r"\bCHEEZIT\b", upper):
+        return "CHEESE CRACKERS", "Cheese Crackers"
+    if re.search(r"\bCHEESE\s+CRACKERS?\b", upper):
+        return "CHEESE CRACKERS", "Cheese Crackers"
+
+    # Chili: deliberately NOT grouped — Chili with Beans and Skyline Chili
+    # stay as separate human names (Charlie 2026-12-23 correction).
+
+    # Canned chicken (Kroger "PRM CHK CHKN" / "PRM CHICKEN CHKN" / canned labels).
+    # Separate from fresh Chicken Breast. CHK is the receipt abbreviation for chicken.
+    if (
+        re.search(r"\bPRM\s+(CHK|CHICKEN)\s+CHKN\b", upper)
+        or re.search(r"\bCANNED\s+CHICKEN\b", upper)
+    ):
+        return "CANNED CHICKEN", "Canned Chicken"
+
+    # Tortillas / wraps (flour, fajita, Mission wrap).
+    # FLOUR TORTILLAS, FAJITATORTILLA, MISSION WRAP → TORTILLAS
+    if (
+        re.search(r"\bTORTILLAS?\b", upper)
+        or re.search(r"\bFAJITA\s*TORTILLA", upper)
+        or re.search(r"FAJITATORTILLA", upper)
+        or re.search(r"\bWRAPS?\b", upper)
+    ):
+        return "TORTILLAS", "Tortillas"
+
+    # Hard pretzel sticks / minis (not soft protein pretzel rolls).
+    # PRETZEL STICKS/MINI → PRETZELS; soft protein roll left alone below.
+    if re.search(r"\bPRETZEL\s+STICKS?\b", upper) or re.search(
+        r"\bPRETZEL\s+STICKS?/?\s*MINI\b", upper
+    ):
+        return "PRETZELS", "Pretzels"
+    if re.search(r"\bMINI\s+PRETZELS?\b", upper):
+        return "PRETZELS", "Pretzels"
 
     # --- Token expansion ---
     tokens = upper.split()

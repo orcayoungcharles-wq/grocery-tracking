@@ -309,7 +309,7 @@ def export_bundle() -> dict:
     }
 
 
-def import_bundle(bundle: dict, mode: str = "replace", *, push_seed: bool = True) -> int:
+def import_bundle(bundle: dict, mode: str = "replace") -> int:
     if not isinstance(bundle, dict) or "receipts" not in bundle:
         raise ValueError("Invalid backup: missing receipts")
     incoming = bundle.get("receipts") or []
@@ -323,11 +323,10 @@ def import_bundle(bundle: dict, mode: str = "replace", *, push_seed: bool = True
         # Merge: skip exact duplicates (date+store+trip_id+subtotal)
         for r in incoming:
             add_receipt(r, push_seed=False)
-    if push_seed:
-        try:
-            maybe_push_seed_after_change()
-        except Exception:
-            pass
+    try:
+        maybe_push_seed_after_change()
+    except Exception:
+        pass
     return len(load_receipts())
 
 
@@ -342,7 +341,7 @@ def ensure_seed_loaded() -> bool:
             bundle = json.load(f)
         if not isinstance(bundle, dict) or not bundle.get("receipts"):
             return False
-        import_bundle(bundle, mode="replace", push_seed=False)
+        import_bundle(bundle, mode="replace")
         return True
     except Exception:
         return False
@@ -392,6 +391,14 @@ def display_store(store: str) -> str:
 
 
 def get_item_frequencies():
+    """Aggregate item_history into frequency rows.
+
+    Re-applies aggregate.human_name_key on the stored name so phrase aliases
+    added after a receipt was saved (e.g. RC CHS OR PEP → FROZEN PIZZA) take
+    effect without re-uploading or an explicit rebuild.
+    """
+    import aggregate
+
     history = load_item_history()
     if not history:
         return []
@@ -399,10 +406,15 @@ def get_item_frequencies():
     for entry in history:
         trip_id = entry.get("trip_id") or entry["date"]
         all_trip_ids.add(trip_id)
-        key = entry["item_key"]
+        # Re-normalize from stored display/name so new phrase aliases apply on read
+        stored_name = entry.get("name") or entry.get("item_key") or ""
+        key, display = aggregate.human_name_key(stored_name)
+        if not key:
+            key = entry.get("item_key") or stored_name
+            display = entry.get("name") or key
         if key not in item_data:
             item_data[key] = {
-                "item_key": key, "name": entry["name"], "trip_ids": set(),
+                "item_key": key, "name": display, "trip_ids": set(),
                 "total_qty": 0, "total_price": 0.0, "stores": set(),
                 "last_bought": entry["date"], "is_food": entry["is_food"],
             }
@@ -431,10 +443,13 @@ def get_item_frequencies():
 
 
 def needs_human_name_migration() -> bool:
-    """True if item_history still has pre-human-name keys (SKU codes, RTS Rice, etc.)."""
+    """True if item_history still has pre-human-name keys (SKU codes, RTS Rice, pizza aliases, etc.)."""
+    import aggregate
+
     for e in load_item_history():
         key = str(e.get("item_key") or "").strip()
-        name = str(e.get("name") or "").strip().upper()
+        name = str(e.get("name") or "").strip()
+        name_u = name.upper()
         if not key:
             continue
         # Old Aldi/Meijer identity was pure digits
@@ -443,8 +458,13 @@ def needs_human_name_migration() -> bool:
         # Pre-alias microwave-rice keys / labels
         if key in ("RTS RICE", "READY RICE", "READY TO SERVE RICE"):
             return True
-        if name in ("RTS RICE", "READY RICE", "READY TO SERVE RICE") and key != "MICROWAVE RICE":
+        if name_u in ("RTS RICE", "READY RICE", "READY TO SERVE RICE") and key != "MICROWAVE RICE":
             return True
+        # Frozen-pizza aliases / pizza-containing names not yet under FROZEN PIZZA
+        if key != "FROZEN PIZZA":
+            new_key, _ = aggregate.human_name_key(name or key)
+            if new_key == "FROZEN PIZZA":
+                return True
     return False
 
 
@@ -817,18 +837,7 @@ def push_seed_to_github(bundle=None):
     try:
         req = urllib.request.Request(f"{api}?ref={branch}", headers=headers)
         with urllib.request.urlopen(req, timeout=30) as r:
-            remote = _j.loads(r.read().decode())
-            sha = remote.get("sha")
-            # Skip a redundant push: if GitHub already has exactly this
-            # bundle, a cold start / seed load must not create a commit.
-            try:
-                remote_b64 = remote.get("content") or ""
-                remote_bundle = _j.loads(base64.b64decode(remote_b64).decode())
-                if _j.dumps(remote_bundle, sort_keys=True, default=str) == _j.dumps(bundle, sort_keys=True, default=str):
-                    return {"ok": True, "skipped": True, "reason": "unchanged",
-                            "receipts": len(bundle.get("receipts") or [])}
-            except Exception:
-                pass
+            sha = _j.loads(r.read().decode()).get("sha")
     except urllib.error.HTTPError as e:
         if e.code != 404:
             return {"ok": False, "error": f"HTTP {e.code}"}

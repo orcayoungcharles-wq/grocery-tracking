@@ -228,19 +228,38 @@ def _pie_colors_for(by_store: dict) -> list[str]:
     return colors
 
 
-def _store_legend_html() -> str:
-    """Single small Aldi / Kroger color key for pie sections."""
-    return (
+def _store_legend_html(stores=None) -> str:
+    """Color key for pie sections — every store present (or all known if none given)."""
+    if stores is None:
+        keys = list(STORE_PIE_COLORS.keys())
+    else:
+        # Preserve STORE_PIE_COLORS order, then any unknown stores alphabetically
+        seen = set()
+        keys = []
+        for k in STORE_PIE_COLORS:
+            if any((s or "").lower() == k for s in stores):
+                keys.append(k)
+                seen.add(k)
+        for s in sorted({(s or "").lower() for s in stores if s}):
+            if s not in seen:
+                keys.append(s)
+                seen.add(s)
+    if not keys:
+        return ""
+    parts = [
         '<div style="display:flex;gap:1.25rem;align-items:center;'
         'font-size:0.78rem;color:#8a9aaa;margin:0.15rem 0 0.5rem 0;">'
-        '<span style="display:flex;align-items:center;gap:0.35rem;">'
-        '<span style="width:10px;height:10px;border-radius:50%;'
-        'background:#f0a030;display:inline-block;"></span>Aldi</span>'
-        '<span style="display:flex;align-items:center;gap:0.35rem;">'
-        '<span style="width:10px;height:10px;border-radius:50%;'
-        'background:#3d8fd1;display:inline-block;"></span>Kroger</span>'
-        "</div>"
-    )
+    ]
+    for key in keys:
+        color = _store_color(key)
+        label = datastore.display_store(key)
+        parts.append(
+            f'<span style="display:flex;align-items:center;gap:0.35rem;">'
+            f'<span style="width:10px;height:10px;border-radius:50%;'
+            f'background:{color};display:inline-block;"></span>{label}</span>'
+        )
+    parts.append("</div>")
+    return "".join(parts)
 
 
 def parse_uploaded_text(text: str, store: str, filename: str) -> dict:
@@ -558,7 +577,10 @@ if page == "Dashboard":
                 '<div class="section-label">Spend by store · each week</div>',
                 unsafe_allow_html=True,
             )
-            st.markdown(_store_legend_html(), unsafe_allow_html=True)
+            week_stores = set()
+            for _wk, _payload in weekly.items():
+                week_stores.update((_payload.get("by_store") or {}).keys())
+            st.markdown(_store_legend_html(week_stores), unsafe_allow_html=True)
             week_keys = list(weekly.keys())
             n = len(week_keys)
             # Up to 8 compact pies per row
@@ -638,12 +660,15 @@ if page == "Dashboard":
         fig.update_yaxes(gridcolor="#1a2332")
         st.plotly_chart(fig, use_container_width=True, config=CHART_CONFIG)
 
-        # Small pie per calendar month (Aldi vs Kroger)
+        # Small pie per calendar month (by store)
         st.markdown(
             '<div class="section-label">Spend by store · each month</div>',
             unsafe_allow_html=True,
         )
-        st.markdown(_store_legend_html(), unsafe_allow_html=True)
+        month_stores = set()
+        for _mk in months_list:
+            month_stores.update((spending[_mk].get("by_store") or {}).keys())
+        st.markdown(_store_legend_html(month_stores), unsafe_allow_html=True)
         for row_start in range(0, len(months_list), 6):
             row_months = months_list[row_start : row_start + 6]
             cols = st.columns(len(row_months))
