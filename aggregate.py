@@ -122,20 +122,30 @@ def human_name_key(name: str) -> tuple[str, str]:
         return "HOT DOG BUNS", "Hot Dog Buns"
 
     # Hamburger buns stay separate from hot dog buns.
-    if re.search(r"\bHAMBURGER\s+BUNS\b", upper):
+    # HAMBURGER BUNS, BLPK HMBRGR BUNS, BALL PARK BUNS (Meijer hamburger buns).
+    if (
+        re.search(r"\bHAMBURGER\s+BUNS\b", upper)
+        or re.search(r"\bHMBRGR\s+BUNS\b", upper)
+        or re.search(r"\bBALL\s*PARK\s+BUNS\b", upper)
+        or re.search(r"\bBLPK\s+HMBRGR\s+BUNS\b", upper)
+    ):
         return "HAMBURGER BUNS", "Hamburger Buns"
 
     # Hotdogs / franks (not buns). Size prefix "12 OZ " stripped for match.
-    # BAR-S FRANKS, UNCURED BEEF FRANK, HOT DOG(S) → HOTDOGS.
+    # BAR-S FRANKS, UNCURED BEEF FRANK, BALL PARK FRAN, BLPK FRAN*, HOT DOG(S) → HOTDOGS.
     # Exclude hot sauce / FRANK'S REDHOT (name contains SAUCE or REDHOT).
     hotdog_body = re.sub(r"^\d+\s*OZ\.?\s+", "", upper)
-    hotdog_body = re.sub(r"^(BAR-S|BAR\s+S|KRO|BLPK)\s+", "", hotdog_body)
+    hotdog_body = re.sub(
+        r"^(BAR-S|BAR\s+S|KRO|BLPK|BALL\s*PARK)\s+", "", hotdog_body
+    )
     is_hot_sauce = bool(
         re.search(r"\bSAUCE\b", upper) or re.search(r"\bRED\s*HOT\b", upper)
     )
     if not is_hot_sauce and (
         re.fullmatch(r"HOT\s*DOGS?", hotdog_body)
-        or re.search(r"\b(FRANKS?|BEEF\s+FRANK)\b", upper)
+        or re.search(r"\b(FRANKS?|FRAN|BEEF\s+FRANK)\b", upper)
+        or re.search(r"\bBALL\s*PARK\s+FRANS?\b", upper)
+        or re.search(r"\bBLPK\s+FRANS?\b", upper)
     ):
         return "HOTDOGS", "Hotdogs"
 

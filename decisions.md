@@ -135,8 +135,8 @@ Every design decision locked for this project, with date, rationale, and revisio
 ## Decision: Extended human-name cross-store aliases
 **Date:** 2026-12-23  
 **Choice:** Phrase aliases in `human_name_key` (before token expansion):  
-- **HOTDOGS** — `HOT DOG(S)` (optional size prefix), `BAR-S FRANKS`, `UNCURED BEEF FRANK` / `FRANK(S)`; exclude names containing `SAUCE` or `RED HOT` (Frank's RedHot stays out)  
-- **HOT DOG BUNS** / **HAMBURGER BUNS** — separate keys; brand prefix on hot dog buns ignored  
+- **HOTDOGS** — `HOT DOG(S)` (optional size prefix), `BAR-S FRANKS`, `UNCURED BEEF FRANK` / `FRANK(S)`, `BALL PARK FRAN` / `BALL PARK FRANK(S)`, `BLPK FRAN*`; exclude names containing `SAUCE` or `RED HOT` (Frank's RedHot stays out)  
+- **HOT DOG BUNS** / **HAMBURGER BUNS** — separate keys; brand prefix on hot dog buns ignored; `BALL PARK BUNS`, `BLPK HMBRGR BUNS` → Hamburger Buns (not Hot Dog Buns)  
 - **BURGERS** — `BEEF PATTY/PATTIE/PATTIES`, `BEEF BURGERS` (incl. `85% Beef Patty`); not hash-brown patties  
 - **HASH BROWN PATTIES** — `HASH BROWN` / `HASHBROWN` / `HASHBRN` + `PATTY/PATTIE/PATTIES`  
 - **BACON** — name contains `BACON` including turkey bacon; **BACON BITS** stays separate  

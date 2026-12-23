@@ -351,7 +351,17 @@ def run_pipeline():
     assert by_key['HAMBURGER BUNS']['item_key'] != 'HOT DOG BUNS'
     leftover_blpk = [f for f in frequencies if f['item_key'] == 'BLPK HOT DOG BUNS']
     assert not leftover_blpk, f"BLPK Hot Dog Buns should merge: {leftover_blpk}"
-    print(f"  PASS  Hotdogs (w/ franks) separate from Hot Dog Buns and Hamburger Buns")
+    # Ball Park Fran (Meijer) → Hotdogs; Ball Park Buns / BLPK HMBRGR BUNS → Hamburger Buns
+    for raw in ("Ball Park Fran", "BALL PARK FRAN", "BALL PARK FRANKS", "BLPK FRANKS"):
+        assert aggregate.human_name_key(raw)[0] == "HOTDOGS", f"{raw!r} should be HOTDOGS"
+    for raw in ("Ball Park Buns", "BALL PARK BUNS", "Blpk Hmbrgr Buns", "BLPK HMBRGR BUNS"):
+        assert aggregate.human_name_key(raw) == ("HAMBURGER BUNS", "Hamburger Buns"), \
+            f"{raw!r} should be HAMBURGER BUNS"
+    assert aggregate.human_name_key("Hot Dog Buns")[0] == "HOT DOG BUNS"
+    assert aggregate.human_name_key("BLPK HOT DOG BUNS")[0] == "HOT DOG BUNS"
+    assert not [f for f in frequencies if f['item_key'] in (
+        'BALL PARK FRAN', 'BALL PARK BUNS', 'BLPK HMBRGR BUNS', 'BLPK FRANKS')]
+    print(f"  PASS  Hotdogs (w/ franks + Ball Park Fran) separate from Hot Dog Buns and Hamburger Buns (Ball Park/BLPK HMBRGR)")
 
     # Burgers (beef patties / beef burgers) — not hash-brown patties
     assert 'BURGERS' in by_key, "Burgers missing"
